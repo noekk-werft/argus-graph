@@ -303,7 +303,7 @@ class ArgusView extends ItemView {
         })
       );
       const sync = () => this.syncFocus();
-      this.registerEvent(this.app.workspace.on("file-open", sync));
+      this.registerEvent(this.app.workspace.on("file-open", (f) => this.syncFocus(f)));
       this.registerEvent(this.app.workspace.on("active-leaf-change", sync));
       this.registerEvent(this.app.workspace.on("layout-change", sync));
       this.syncFocus();
@@ -344,14 +344,26 @@ class ArgusView extends ItemView {
 
   /** Datei der zuletzt benutzten Editor-Ansicht im Hauptbereich. Unabhängig davon, welche Seitenleiste gerade Fokus hat. */
   private currentFile(): TFile | null {
-    const leaf = this.app.workspace.getMostRecentLeaf();
-    const v = leaf?.view;
+    const ws = this.app.workspace;
+    const v = ws.getMostRecentLeaf()?.view;
     if (v instanceof FileView && v.file instanceof TFile) return v.file;
+    // Zuletzt aktiv war ein anderer Ansichtstyp (z. B. ein Graph): letzte aktive Datei nehmen,
+    // und beim allerersten Mal irgendeine geöffnete Markdown-Datei im Hauptbereich.
+    const active = ws.getActiveFile();
+    if (active) return active;
+    if (!this.center) {
+      let found: TFile | null = null;
+      ws.iterateRootLeaves((l) => {
+        const lv = l.view;
+        if (!found && lv instanceof FileView && lv.file instanceof TFile && lv.file.extension === "md") found = lv.file;
+      });
+      return found;
+    }
     return null;
   }
 
-  private syncFocus() {
-    const f = this.currentFile();
+  private syncFocus(opened?: TFile | null) {
+    const f = opened ?? this.currentFile();
     if (!f || f.extension !== "md") return;
     if (this.pendingPath) {
       if (f.path === this.pendingPath || performance.now() > this.pendingUntil) this.pendingPath = null;
