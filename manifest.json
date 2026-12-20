@@ -1,0 +1,9 @@
+{
+  "id": "argus",
+  "name": "Argus",
+  "version": "0.1.0",
+  "minAppVersion": "1.4.0",
+  "description": "Fokus-Graph im Stil eines Auges: die aktive Notiz als schwarzes Loch in der Pupille, ihre Links und Backlinks als leuchtende Fasern mit Lichtteilchen in Linkrichtung.",
+  "author": "Armin",
+  "isDesktopOnly": false
+}
