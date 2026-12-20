@@ -134,7 +134,7 @@ class ArgusView extends ItemView {
       this.canvas.addEventListener("pointermove", (ev) => this.onMove(ev));
       this.canvas.addEventListener("pointerleave", () => this.setHover(null));
       this.canvas.addEventListener("click", (ev) => {
-        if (this.hover) this.open(this.hover.path, ev);
+        if (this.hover) this.openNote(this.hover.path, ev);
       });
 
       const refresh = debounce(
@@ -253,7 +253,7 @@ class ArgusView extends ItemView {
     this.setHover(best);
   }
 
-  private open(path: string, ev: MouseEvent) {
+  private openNote(path: string, ev: MouseEvent) {
     const f = this.app.vault.getAbstractFileByPath(path);
     if (!(f instanceof TFile)) return;
     const leaf = this.app.workspace.getLeaf(Keymap.isModEvent(ev) ? "tab" : false);
