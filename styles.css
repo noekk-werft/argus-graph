@@ -24,3 +24,31 @@
   color: var(--text-error);
   user-select: text;
 }
+
+.argus-trail {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.argus-chip {
+  font-size: var(--font-smaller);
+  padding: 2px 8px;
+  height: auto;
+  max-width: 11em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 999px;
+  box-shadow: none;
+}
+
+.argus-chip:hover {
+  color: var(--text-normal);
+  border-color: var(--interactive-accent);
+}

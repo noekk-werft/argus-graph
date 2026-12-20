@@ -1,9 +1,10 @@
 {
   "id": "argus-graph",
   "name": "Argus Graph",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "minAppVersion": "1.4.0",
-  "description": "Fokus-Graph im Stil eines Auges: die aktive Notiz als schwarzes Loch in der Pupille, ihre Links und Backlinks als leuchtende Fasern mit Lichtteilchen in Linkrichtung.",
+  "description": "A focus graph shaped like an eye: the active note is the pupil, its links and backlinks glow as fibres with light flowing in link direction.",
   "author": "Armin",
-  "isDesktopOnly": false
+  "isDesktopOnly": false,
+  "authorUrl": "https://github.com/thor040175"
 }
