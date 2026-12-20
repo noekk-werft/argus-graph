@@ -1,4 +1,4 @@
-# Argus
+# Argus Graph
 
 Ein Fokus-Graph für Obsidian in Gestalt eines Auges, gezeichnet wie ein Sternennebel. Die aktive Notiz ist die Pupille (ein schwarzes Loch mit leuchtendem Rand), ihre Links und Backlinks sind leuchtende Fasern, und die Nachbarn der Nachbarn bilden den äußeren Ring. Der Name stammt vom hundertäugigen Riesen Argus Panoptes.
 
@@ -14,11 +14,11 @@ Ein Fokus-Graph für Obsidian in Gestalt eines Auges, gezeichnet wie ein Sternen
 - **Farbe**: ergibt sich aus dem obersten Ordner der Notiz. Notizen aus demselben Ordner liegen nebeneinander. Die Sterngröße folgt der Zahl der Verbindungen.
 - **Hover** zeigt Titel und Verbindungszahl, **Klick** öffnet die Notiz, **Strg/Cmd-Klick** öffnet sie in einem neuen Tab.
 
-Argus folgt der aktiven Notiz automatisch. Ein Wechsel auf die Argus-Ansicht selbst ändert den Fokus nicht, damit man Sterne anklicken kann, ohne dass das Bild springt. Beim Fokuswechsel wandern die Sterne von der Pupille nach außen.
+Argus Graph folgt der aktiven Notiz automatisch. Ein Wechsel auf die Ansicht selbst ändert den Fokus nicht, damit man Sterne anklicken kann, ohne dass das Bild springt. Beim Fokuswechsel wandern die Sterne von der Pupille nach außen.
 
 ## Benutzung
 
-Befehl "Open Argus focus graph" oder das Augen-Symbol in der linken Leiste. Die Ansicht öffnet sich in der rechten Seitenleiste.
+Befehl "Open Argus Graph" oder das Augen-Symbol in der linken Leiste. Die Ansicht öffnet sich in der rechten Seitenleiste.
 
 ## Installation (manuell)
 
@@ -27,9 +27,9 @@ npm install
 npm run build
 ```
 
-Danach `main.js`, `manifest.json` und `styles.css` nach `<Vault>/.obsidian/plugins/argus/` kopieren und das Plugin unter Einstellungen, Community-Plugins aktivieren. Für die Entwicklung lässt `npm run dev` esbuild im Watch-Modus laufen.
+Danach `main.js`, `manifest.json` und `styles.css` nach `<Vault>/.obsidian/plugins/argus-graph/` kopieren und das Plugin unter Einstellungen, Community-Plugins aktivieren. Für die Entwicklung lässt `npm run dev` esbuild im Watch-Modus laufen.
 
-Tritt beim Öffnen ein Fehler auf, zeigt die Ansicht den Fehlertext an, statt leer zu bleiben. Dieselbe Meldung steht in der Entwicklerkonsole (Strg+Umschalt+I) mit dem Präfix `[Argus]`.
+Tritt beim Öffnen ein Fehler auf, zeigt die Ansicht den Fehlertext an, statt leer zu bleiben. Dieselbe Meldung steht in der Entwicklerkonsole (Strg+Umschalt+I) mit dem Präfix `[Argus Graph]`.
 
 ## Aufbau
 

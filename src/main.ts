@@ -1,7 +1,7 @@
 import { ItemView, Plugin, TFile, WorkspaceLeaf, debounce, Keymap } from "obsidian";
 import { IrisNode, Reverse, buildReverse, degree, folderOf, layout } from "./layout";
 
-const VIEW_TYPE = "argus-view";
+const VIEW_TYPE = "argus-graph-view";
 const W = 400; // Zeichenfläche in festen Einheiten, wird auf die Pixelgröße skaliert
 const C = W / 2;
 
@@ -52,10 +52,10 @@ function sprite(hue: number): HTMLCanvasElement {
 export default class ArgusPlugin extends Plugin {
   async onload() {
     this.registerView(VIEW_TYPE, (leaf) => new ArgusView(leaf));
-    this.addRibbonIcon("eye", "Open Argus", () => this.activate());
+    this.addRibbonIcon("eye", "Open Argus Graph", () => this.activate());
     this.addCommand({
-      id: "open-argus",
-      name: "Open Argus focus graph",
+      id: "open-argus-graph",
+      name: "Open Argus Graph",
       callback: () => this.activate(),
     });
   }
@@ -102,7 +102,7 @@ class ArgusView extends ItemView {
     return VIEW_TYPE;
   }
   getDisplayText() {
-    return "Argus";
+    return "Argus Graph";
   }
   getIcon() {
     return "eye";
@@ -115,7 +115,7 @@ class ArgusView extends ItemView {
       root.addClass("argus-root");
       this.canvas = root.createEl("canvas", { cls: "argus-canvas" });
       this.ctx = this.canvas.getContext("2d") as CanvasRenderingContext2D;
-      this.caption = root.createDiv({ cls: "argus-caption", text: "Argus" });
+      this.caption = root.createDiv({ cls: "argus-caption", text: "Argus Graph" });
 
       for (let i = 0; i < 110; i++) {
         const h = hash("bg" + i);
@@ -169,10 +169,10 @@ class ArgusView extends ItemView {
   /** Fehler sichtbar machen, statt eine leere Ansicht zu zeigen. */
   private fail(e: unknown) {
     cancelAnimationFrame(this.raf);
-    console.error("[Argus]", e);
+    console.error("[Argus Graph]", e);
     const msg = e instanceof Error ? `${e.name}: ${e.message}\n${e.stack ?? ""}` : String(e);
     this.contentEl.empty();
-    this.contentEl.createEl("pre", { text: "Argus error\n" + msg, cls: "argus-error" });
+    this.contentEl.createEl("pre", { text: "Argus Graph error\n" + msg, cls: "argus-error" });
   }
 
   private resize() {

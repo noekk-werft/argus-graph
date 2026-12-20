@@ -1,5 +1,5 @@
 {
-  "name": "argus",
+  "name": "argus-graph",
   "version": "0.1.0",
   "description": "Obsidian-Plugin: Fokus-Graph im Stil eines Auges",
   "main": "main.js",
