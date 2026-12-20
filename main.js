@@ -343,7 +343,7 @@ var ArgusView = class extends import_obsidian.ItemView {
         })
       );
       const sync = () => this.syncFocus();
-      this.registerEvent(this.app.workspace.on("file-open", sync));
+      this.registerEvent(this.app.workspace.on("file-open", (f) => this.syncFocus(f)));
       this.registerEvent(this.app.workspace.on("active-leaf-change", sync));
       this.registerEvent(this.app.workspace.on("layout-change", sync));
       this.syncFocus();
@@ -380,13 +380,24 @@ ${(_a = e.stack) != null ? _a : ""}` : String(e);
   }
   /** Datei der zuletzt benutzten Editor-Ansicht im Hauptbereich. Unabhängig davon, welche Seitenleiste gerade Fokus hat. */
   currentFile() {
-    const leaf = this.app.workspace.getMostRecentLeaf();
-    const v = leaf == null ? void 0 : leaf.view;
+    var _a;
+    const ws = this.app.workspace;
+    const v = (_a = ws.getMostRecentLeaf()) == null ? void 0 : _a.view;
     if (v instanceof import_obsidian.FileView && v.file instanceof import_obsidian.TFile) return v.file;
+    const active = ws.getActiveFile();
+    if (active) return active;
+    if (!this.center) {
+      let found = null;
+      ws.iterateRootLeaves((l) => {
+        const lv = l.view;
+        if (!found && lv instanceof import_obsidian.FileView && lv.file instanceof import_obsidian.TFile && lv.file.extension === "md") found = lv.file;
+      });
+      return found;
+    }
     return null;
   }
-  syncFocus() {
-    const f = this.currentFile();
+  syncFocus(opened) {
+    const f = opened != null ? opened : this.currentFile();
     if (!f || f.extension !== "md") return;
     if (this.pendingPath) {
       if (f.path === this.pendingPath || performance.now() > this.pendingUntil) this.pendingPath = null;
