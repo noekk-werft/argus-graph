@@ -12,7 +12,7 @@ import {
 import { DEFAULT_OPTIONS, IrisNode, Reverse, buildReverse, degree, folderOf, layout } from "./layout";
 
 const VIEW_TYPE = "argus-graph-view";
-const W = 400; // Zeichenfläche in festen Einheiten, wird auf die Pixelgröße skaliert
+const W = 400; // drawing area in fixed units, scaled to the pixel size
 const C = W / 2;
 const TRAIL_MAX = 6;
 
@@ -36,11 +36,11 @@ interface Star extends IrisNode {
   hue: number;
   deg: number;
   phase: number;
-  // aktueller Animationszustand (gleitet zum Ziel angle/radius)
+  // current animation state (glides towards target angle/radius)
   ca: number;
   cr: number;
   al: number;
-  // projizierte Bildschirmposition des letzten Frames
+  // projected screen position from the last frame
   x: number;
   y: number;
   sc: number;
@@ -55,7 +55,7 @@ function hash(s: string): number {
   return h >>> 0;
 }
 
-/** Ordner -> Farbton im Bereich echter Augenfarben (Bernstein über Grün bis Blau). */
+/** Folder -> hue within the range of real eye colours (amber through green to blue). */
 function hueOf(path: string): number {
   return 25 + (hash(folderOf(path)) % 190);
 }
@@ -71,7 +71,7 @@ function wrapPi(a: number): number {
 }
 
 const spriteCache = new Map<number, HTMLCanvasElement>();
-/** Weicher Leuchtpunkt, einmal je Farbton vorgerendert. */
+/** Soft glow sprite, pre-rendered once per hue. */
 function sprite(hue: number): HTMLCanvasElement {
   const key = Math.round(hue);
   let c = spriteCache.get(key);
@@ -218,7 +218,7 @@ class ArgusView extends ItemView {
   private leaving: Star[] = [];
   private hits: { s: Star; x: number; y: number }[] = [];
   private hover: Star | null = null;
-  private px = 400; // Kantenlänge der Zeichenfläche in CSS-Pixeln
+  private px = 400; // side length of the canvas in CSS pixels
   private raf = 0;
   private last = 0;
   private tick = 0;
@@ -227,7 +227,7 @@ class ArgusView extends ItemView {
   private bg: { x: number; y: number; r: number; ph: number }[] = [];
   private tex: { a: number; r0: number; r1: number }[] = [];
   private reduce = false;
-  // Neigung und Drehung
+  // tilt and rotation
   private tiltX = 0;
   private tiltY = 0;
   private rot = 0;
@@ -238,7 +238,7 @@ class ArgusView extends ItemView {
   private sX = 0;
   private cY = 1;
   private sY = 0;
-  // Klick wurde ausgelöst, Datei öffnet sich noch: Polling darf den Fokus nicht zurückdrehen
+  // click fired, file still opening: polling must not turn the focus back
   private pendingPath: string | null = null;
   private pendingUntil = 0;
 
@@ -291,7 +291,7 @@ class ArgusView extends ItemView {
       });
 
       this.reverse = buildReverse(this.app.metadataCache.resolvedLinks);
-      // Link-Änderungen: Layout neu berechnen, aber ohne Gleiten vom alten Zentrum aus
+      // link changes: recompute the layout, but without gliding from the old centre
       this.registerEvent(
         this.app.metadataCache.on("resolved", () => {
           this.reverse = buildReverse(this.app.metadataCache.resolvedLinks);
@@ -319,7 +319,7 @@ class ArgusView extends ItemView {
     this.rebuild();
   }
 
-  /** Fehler sichtbar machen, statt eine leere Ansicht zu zeigen. */
+  /** Show errors instead of an empty view. */
   private fail(e: unknown) {
     window.cancelAnimationFrame(this.raf);
     console.error("[Argus Graph]", e);
@@ -338,13 +338,13 @@ class ArgusView extends ItemView {
     this.canvas.height = Math.round(this.px * dpr);
   }
 
-  /** Datei der zuletzt benutzten Editor-Ansicht im Hauptbereich. Unabhängig davon, welche Seitenleiste gerade Fokus hat. */
+  /** File of the most recently used editor view in the main area, regardless of which sidebar has focus. */
   private currentFile(): TFile | null {
     const ws = this.app.workspace;
     const v = ws.getMostRecentLeaf()?.view;
     if (v instanceof FileView && v.file instanceof TFile) return v.file;
-    // Zuletzt aktiv war ein anderer Ansichtstyp (z. B. ein Graph): letzte aktive Datei nehmen,
-    // und beim allerersten Mal irgendeine geöffnete Markdown-Datei im Hauptbereich.
+    // Another view type was active last (e.g. a graph): take the last active file,
+    // and on the very first run any open Markdown file in the main area.
     const active = ws.getActiveFile();
     if (active) return active;
     if (!this.center) {
@@ -487,14 +487,14 @@ class ArgusView extends ItemView {
     this.setHover(best);
   }
 
-  /** Öffnet die Notiz im Hauptbereich. Der Fokus der Ansicht folgt sofort, ohne auf Obsidians Ereignisse zu warten. */
+  /** Opens the note in the main area. The view's focus follows at once, without waiting for Obsidian's events. */
   private async openNote(path: string, newTab: boolean) {
     const f = this.app.vault.getAbstractFileByPath(path);
     if (!(f instanceof TFile)) return;
     const ws = this.app.workspace;
     let leaf: WorkspaceLeaf | null = null;
     if (!newTab) {
-      // Nur eine echte Datei-Ansicht ersetzen, nie z. B. einen Graphen oder die eigene Ansicht.
+      // Only replace a real file view, never e.g. a graph or this view itself.
       const recent = ws.getMostRecentLeaf();
       const pinned = (recent as unknown as { pinned?: boolean } | null)?.pinned;
       if (recent && recent !== this.leaf && recent.view instanceof FileView && !pinned) leaf = recent;
@@ -510,7 +510,7 @@ class ArgusView extends ItemView {
   private frame = (now: number) => {
     this.raf = window.requestAnimationFrame(this.frame);
     if (!this.containerEl.isShown()) return;
-    // Sicherheitsnetz: etwa dreimal pro Sekunde die aktive Notiz abgleichen, falls ein Ereignis ausbleibt.
+    // Safety net: check the active note about three times a second in case an event is missed.
     if (++this.tick % 20 === 0) this.syncFocus();
     try {
       this.draw(now);
@@ -519,7 +519,7 @@ class ArgusView extends ItemView {
     }
   };
 
-  /** Dreht einen Punkt der Augenebene (dx, dy, dz) um die Neigungsachsen und projiziert ihn. */
+  /** Rotates a point of the eye plane (dx, dy, dz) around the tilt axes and projects it. */
   private proj(dx: number, dy: number, dz: number): [number, number, number] {
     const X1 = dx * this.cY + dz * this.sY;
     const Z1 = -dx * this.sY + dz * this.cY;
@@ -545,7 +545,7 @@ class ArgusView extends ItemView {
     g.globalCompositeOperation = "source-over";
     g.globalAlpha = 1;
 
-    // Animationszustand: alles gleitet exponentiell zum Ziel
+    // animation state: everything glides exponentially towards its target
     const ek = this.reduce ? 1 : 1 - Math.exp(-dt * 7);
     const target = 30 + Math.min(this.centerDeg, 30) * 0.6;
     this.pr += (target - this.pr) * (this.reduce ? 1 : 1 - Math.exp(-dt * 4));
@@ -584,7 +584,7 @@ class ArgusView extends ItemView {
       if (l.al <= 0) this.leaving.splice(i, 1);
     }
 
-    // Hintergrund und Nebel
+    // background and nebula
     g.fillStyle = "#03050a";
     g.fillRect(0, 0, W, W);
     const neb = g.createRadialGradient(C, C, 20, C, C, 200);
@@ -595,7 +595,7 @@ class ArgusView extends ItemView {
     g.fillRect(0, 0, W, W);
 
     g.globalCompositeOperation = "lighter";
-    // ferne Sterne wandern gegenläufig, das gibt Tiefe
+    // distant stars drift the opposite way, which adds depth
     const ox = -this.tiltY * 26;
     const oy = this.tiltX * 26;
     for (const b of this.bg) {
@@ -616,7 +616,7 @@ class ArgusView extends ItemView {
     g.stroke();
     g.globalAlpha = 1;
 
-    // Positionen dieses Frames
+    // positions for this frame
     const byPath = new Map<string, Star>();
     for (const s of this.stars) {
       const [x, y, sc] = this.place(s.ca, s.cr, s.depth === 2 ? 30 : 0);
@@ -627,7 +627,7 @@ class ArgusView extends ItemView {
     }
     this.hits = [];
 
-    // Äußerer Ring: feine Verbindungen zum Elternknoten
+    // outer ring: fine connections to the parent node
     g.lineWidth = 0.6;
     for (const s of this.stars) {
       if (s.depth !== 2) continue;
@@ -641,7 +641,7 @@ class ArgusView extends ItemView {
       g.stroke();
     }
 
-    // Fasern und Lichtteilchen: Teilchen fließen in Linkrichtung.
+    // fibres and light particles: particles flow in link direction.
     for (const s of this.stars) {
       if (s.depth !== 1) continue;
       const hot = this.hover === s;
@@ -668,7 +668,7 @@ class ArgusView extends ItemView {
     }
     g.globalAlpha = 1;
 
-    // Sterne, zuerst die abgehenden, dann die aktuellen
+    // stars, outgoing ones first, then current ones
     for (const l of this.leaving) {
       const [x, y, sc] = this.place(l.ca, l.cr, l.depth === 2 ? 30 : 0);
       const size = (l.depth === 1 ? 11 : 6) * sc;
@@ -689,7 +689,7 @@ class ArgusView extends ItemView {
     }
     g.globalAlpha = 1;
 
-    // Pupille als Schwarzes Loch mit leuchtendem Rand, mit der Neigung zur Ellipse gestaucht
+    // pupil as a black hole with a glowing rim, squashed into an ellipse by the tilt
     g.save();
     g.translate(C, C);
     g.scale(this.cY, this.cX);

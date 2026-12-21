@@ -1,4 +1,4 @@
-// Reine Layout-Logik ohne Obsidian-Abhängigkeit, damit sie testbar bleibt.
+// Pure layout logic with no Obsidian dependency, so it stays testable.
 
 export type ResolvedLinks = Record<string, Record<string, number>>;
 export type Reverse = Map<string, Set<string>>;
@@ -8,16 +8,16 @@ export type NodeKind = "out" | "back" | "both";
 export interface IrisNode {
   path: string;
   depth: 1 | 2;
-  angle: number; // Radiant, 0 = rechts, -PI/2 = oben
+  angle: number; // radians, 0 = right, -PI/2 = up
   radius: number;
-  kind: NodeKind; // nur für depth 1 relevant
-  parent?: string; // nur für depth 2
+  kind: NodeKind; // only relevant for depth 1
+  parent?: string; // only for depth 2
 }
 
 export interface LayoutOptions {
-  maxInner: number; // maximale Anzahl Knoten im inneren Ring
-  maxOuter: number; // maximale Anzahl Knoten im äußeren Ring
-  perParent: number; // maximale Kinder je innerem Knoten
+  maxInner: number; // maximum number of nodes in the inner ring
+  maxOuter: number; // maximum number of nodes in the outer ring
+  perParent: number; // maximum children per inner node
   rInner: number;
   rOuter: number;
 }
@@ -30,7 +30,7 @@ export const DEFAULT_OPTIONS: LayoutOptions = {
   rOuter: 158,
 };
 
-/** Backlink-Index: Ziel -> alle Quellen, die darauf verlinken. */
+/** Backlink index: target -> all sources linking to it. */
 export function buildReverse(resolved: ResolvedLinks): Reverse {
   const rev: Reverse = new Map();
   for (const src of Object.keys(resolved)) {
@@ -80,7 +80,7 @@ export function layout(
   out.delete(center);
   back.delete(center);
 
-  // Innerer Ring: bei Überlauf zuerst die am stärksten vernetzten Nachbarn behalten.
+  // Inner ring: on overflow, keep the most connected neighbours first.
   let inner = Array.from(new Set([...out, ...back]));
   if (inner.length > opts.maxInner) {
     inner = inner
@@ -89,7 +89,7 @@ export function layout(
       .slice(0, opts.maxInner)
       .map((x) => x.p);
   }
-  // Winkelreihenfolge: gleiche Ordner liegen nebeneinander, dann alphabetisch.
+  // Angular order: same folders sit together, then alphabetical.
   inner.sort((a, b) => folderOf(a).localeCompare(folderOf(b)) || a.localeCompare(b));
 
   const n = inner.length;
@@ -108,7 +108,7 @@ export function layout(
     nodes.push({ path: p, depth: 1, angle, radius: opts.rInner, kind });
   });
 
-  // Äußerer Ring: Nachbarn der Nachbarn, jeweils im Winkelsektor des Elternknotens.
+  // Outer ring: neighbours of neighbours, each within its parent's angular sector.
   const taken = new Set<string>([center, ...inner]);
   let outerCount = 0;
   for (const parent of inner) {
@@ -124,7 +124,7 @@ export function layout(
       if (outerCount >= opts.maxOuter) return;
       taken.add(k);
       outerCount++;
-      // verteilt auf höchstens 80 % des Sektors, damit Nachbarsektoren frei bleiben
+      // spread over at most 80 % of the sector so neighbouring sectors stay clear
       const spread = step * 0.8;
       const offset = m === 1 ? 0 : -spread / 2 + (spread * j) / (m - 1);
       nodes.push({

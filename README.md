@@ -1,60 +1,71 @@
 # Argus Graph
 
-Ein Fokus-Graph für Obsidian in Gestalt eines Auges, gezeichnet wie ein Sternennebel. Die aktive Notiz ist die Pupille (ein schwarzes Loch mit leuchtendem Rand), ihre Links und Backlinks sind leuchtende Fasern, und die Nachbarn der Nachbarn bilden den äußeren Ring. Der Name stammt vom hundertäugigen Riesen Argus Panoptes.
+**Your notes, seen through an eye.** Argus Graph is a focus graph for Obsidian that puts the note you are working on at the centre of a living, star-filled eye. Its links and backlinks glow as fibres around the pupil, light flows along them in link direction, and the neighbours of your neighbours form a second ring further out. Click a star and the whole eye glides to its new focus.
 
-![Argus Graph: Fokus-Graph als Auge](docs/preview.png)
+The name comes from Argus Panoptes, the hundred-eyed giant who never missed a thing.
 
-*Alle Bilder entstehen mit generierten Testdaten, nicht mit einem echten Vault.*
+![Argus Graph: a focus graph shaped like an eye](docs/preview.png)
 
-![Der Fokus wechselt: Sterne gleiten an ihre neuen Plätze (Zeitlupe)](docs/glide.gif)
+*All images use generated test data, not a real vault.*
 
-## Was man sieht
+![Changing focus: stars glide to their new places (slow motion)](docs/glide.gif)
 
-- **Pupille**: die Notiz im Fokus. Sie weitet sich sanft mit der Zahl ihrer Verbindungen.
-- **Innerer Ring**: direkte Nachbarn, also Notizen, auf die verlinkt wird, und Notizen, die hierher verlinken. Kleine Lichtteilchen laufen in Linkrichtung über die Fasern: nach außen bei "verlinkt von hier", nach innen bei "verlinkt hierher", in beide Richtungen bei gegenseitigen Links.
-- **Äußerer Ring**: Nachbarn der Nachbarn, jeweils im Winkelsektor ihres inneren Knotens.
-- **Farbe**: nach dem obersten Ordner der Notiz, oder nach Alter von warm (frisch geändert) bis kühl (lange nicht angefasst). Die Sterngröße folgt der Zahl der Verbindungen.
-- **Hover** zeigt Titel und Verbindungszahl. **Klick** auf einen Stern öffnet die Notiz im Hauptbereich und macht sie sofort zum neuen Zentrum. **Strg/Cmd-Klick** öffnet sie in einem neuen Tab. Es wird nie ein Graph oder ein angehefteter Tab ersetzt.
-- **Spur**: unter dem Bild stehen die zuletzt besuchten Notizen als Chips, ein Klick bringt dich zurück.
-- **Neigung und Drehung**: das Auge neigt sich leicht zum Mauszeiger und schwankt im Leerlauf sanft. Die Ringe drehen sich langsam, solange kein Stern überfahren wird. Beides folgt der Systemeinstellung für reduzierte Bewegung.
+## Why Argus Graph
 
-![Das Auge neigt sich zum Mauszeiger](docs/tilt.png)
+Obsidian's global graph shows everything at once, which quickly turns into a hairball. The local graph shows the right notes but lays them out differently every time, so you never build a sense of place. Argus Graph does one thing and does it beautifully: it shows the neighbourhood of the note you are in, laid out the same calm way every time.
 
-Argus Graph folgt der aktiven Notiz automatisch, auch wenn zuletzt ein anderer Ansichtstyp wie ein Graph aktiv war. Beim Wechsel gleiten die Sterne an ihre neuen Plätze: die vorige Notiz wandert aus der Pupille in den Ring, die angeklickte in die Pupille.
+- **Context at a glance.** Direct links sit in the inner ring, two-step links in the outer ring, grouped by folder. You see where a note belongs before you have read a word of it.
+- **Direction you can see.** Light particles flow outwards for links from this note, inwards for backlinks, and both ways for mutual links. No arrows, no legend needed.
+- **Navigation that feels like moving, not jumping.** Click a star and it travels into the pupil while the previous note drifts out into the ring. You always know where you came from, and a trail of recent notes takes you back with one click.
+- **Always in sync.** The eye follows whatever note is active, even when the last thing you touched was a graph or another sidebar. Clicking a star never replaces a graph or a pinned tab.
+- **Made to be looked at.** A nebula backdrop, glowing stars sized by how connected a note is, a gentle tilt towards your pointer and a slow rotation. It respects your system's reduced-motion setting.
+- **Light and private.** Plain canvas, no 3D library, no network access, no data stored beyond your plugin settings.
 
-## Benutzung
+## What you see
 
-Befehl "Argus Graph: Open view" oder das Augen-Symbol in der linken Leiste. Die Ansicht öffnet sich in der rechten Seitenleiste.
+- **Pupil**: the note in focus. It widens gently with the number of connections.
+- **Inner ring**: direct neighbours, meaning notes this note links to and notes that link here.
+- **Outer ring**: neighbours of neighbours, each within the angular sector of its inner node.
+- **Colour**: by top-level folder, or by age from warm (recently edited) to cool (untouched for a long time). Star size follows the number of connections.
+- **Hover** shows the title and connection count. **Click** a star to open the note in the main area and make it the new centre. **Ctrl/Cmd-click** opens it in a new tab.
+- **Trail**: recently visited notes appear as chips below the eye. One click takes you back.
+- **Tilt and rotation**: the eye leans slightly towards the pointer and sways gently when idle. The rings turn slowly while no star is hovered.
 
-Unter Einstellungen, Community-Plugins, Argus Graph lassen sich einstellen: Farbe nach Ordner oder Alter, Größe von innerem und äußerem Ring, Neigung und Drehung.
+![The eye tilts towards the pointer](docs/tilt.png)
+
+## Usage
+
+Run the command "Argus Graph: Open view" or click the eye icon in the left ribbon. The view opens in the right sidebar.
+
+In Settings, Community plugins, Argus Graph you can choose colour by folder or age, set the size of the inner and outer ring, and turn tilt and rotation on or off.
 
 ## Installation
 
-Über die Community-Liste, sobald das Plugin dort steht. Bis dahin von Hand: aus dem neuesten Release [`main.js`, `manifest.json` und `styles.css`](../../releases/latest) nach `<Vault>/.obsidian/plugins/argus-graph/` kopieren und das Plugin unter Einstellungen, Community-Plugins aktivieren.
+From the Community plugins browser in Obsidian once the plugin is listed there. Until then, install it by hand: copy [`main.js`, `manifest.json` and `styles.css`](../../releases/latest) from the latest release to `<vault>/.obsidian/plugins/argus-graph/` and enable the plugin in Settings, Community plugins.
 
-Selbst bauen:
+Build it yourself:
 
 ```
 npm install
 npm run build
 ```
 
-Für die Entwicklung lässt `npm run dev` esbuild im Watch-Modus laufen.
+`npm run dev` runs esbuild in watch mode, and `npm run lint` checks the code against Obsidian's plugin rules.
 
-Tritt beim Öffnen ein Fehler auf, zeigt die Ansicht den Fehlertext an, statt leer zu bleiben. Dieselbe Meldung steht in der Entwicklerkonsole (Strg+Umschalt+I) mit dem Präfix `[Argus Graph]`.
+If something goes wrong when the view opens, it shows the error text instead of staying blank. The same message appears in the developer console (Ctrl+Shift+I) with the prefix `[Argus Graph]`.
 
-## Aufbau
+## How it is built
 
-- `src/layout.ts` enthält die Layout-Logik ohne Obsidian-Abhängigkeit (Nachbarn bestimmen, Ringe belegen, Winkel verteilen).
-- `src/main.ts` enthält Plugin, View und Canvas-Rendering (Nebel, Fasern, Lichtteilchen, Sterne, Pupille).
-- `styles.css` enthält nur das Gerüst der Ansicht, das Bild selbst entsteht im Canvas.
+- `src/layout.ts` holds the layout logic with no Obsidian dependency (finding neighbours, filling the rings, spreading the angles).
+- `src/main.ts` holds the plugin, the view and the canvas rendering (nebula, fibres, light particles, stars, pupil).
+- `styles.css` only styles the frame of the view. The picture itself is drawn on the canvas.
 
-Bei mehr Nachbarn als Platz bleiben im inneren Ring die am stärksten vernetzten erhalten (Standard 36 innen, 60 außen, höchstens 3 Kinder je innerem Knoten). Die Grenzen stehen in `DEFAULT_OPTIONS`.
+When there are more neighbours than room, the inner ring keeps the most connected ones (by default 36 inside, 60 outside, at most 3 children per inner node). The limits live in `DEFAULT_OPTIONS`.
 
-## Stand
+## Status
 
-Version 0.2.1. Im Headless-Browser mit Testdaten und in einem echten Vault geprüft (Mitlaufen, Spur, Wechsel zwischen Notizen). Offen sind unter anderem eine Option zum Festpinnen einer Notiz, Tags als Farbquelle, ein echtes 3D und das Verhalten bei sehr großen Vaults. Die Änderungen stehen im [Changelog](CHANGELOG.md).
+Version 0.2.1. Tested with generated data in a headless browser and in a real vault (following the active note, the trail, switching between notes). Ideas for later include pinning a note, tags as a colour source, true 3D and tuning for very large vaults. See the [changelog](CHANGELOG.md) for what changed.
 
-## Lizenz
+## License
 
 MIT

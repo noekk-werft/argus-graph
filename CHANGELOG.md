@@ -2,24 +2,24 @@
 
 ## 0.2.1
 
-Vorbereitung für die Community-Liste, nach Obsidians Lint-Regeln (`eslint-plugin-obsidianmd`, `npm run lint`):
+Ready for the community directory, following Obsidian's lint rules (`eslint-plugin-obsidianmd`, `npm run lint`):
 
-- Beim Deaktivieren schließt das Plugin die Ansicht nicht mehr selbst. So bleibt sie nach einem Update dort, wo du sie hingezogen hast.
-- Der Befehl heißt jetzt "Open view". Obsidian setzt "Argus Graph:" davor.
-- Animation über `window.requestAnimationFrame`, damit sie auch in ausgelagerten Fenstern läuft.
-- Build ohne das Paket `builtin-modules`, stattdessen Node selbst.
+- The plugin no longer closes its view when it is disabled, so after an update the view stays where you moved it.
+- The command is now called "Open view". Obsidian puts "Argus Graph:" in front of it.
+- The build uses Node's own module list instead of the `builtin-modules` package.
+- README, changelog and code comments are in English.
 
 ## 0.2.0
 
-- Die Ansicht folgt jetzt zuverlässig der aktiven Notiz. Sie liest die zuletzt benutzte Editor-Ansicht aus, hört auf `file-open`, `active-leaf-change` und `layout-change` und gleicht zusätzlich etwa dreimal pro Sekunde ab, falls ein Ereignis ausbleibt.
-- Klick auf einen Stern öffnet die Notiz im Hauptbereich und macht sie sofort zum neuen Zentrum. Strg/Cmd+Klick öffnet einen neuen Tab. Es wird nie ein Graph oder eine angeheftete Ansicht ersetzt.
-- Sterne gleiten beim Wechsel an ihre neuen Plätze. Die vorige Notiz wandert aus der Pupille in den Ring, der angeklickte Stern in die Pupille.
-- Sanfte Neigung zum Mauszeiger mit leichtem Schwanken im Leerlauf, ferne Sterne als Parallaxe, langsame Drehung der Ringe (pausiert beim Überfahren eines Sterns). Beides folgt `prefers-reduced-motion`.
-- Spur der zuletzt besuchten Notizen als anklickbare Chips.
-- Hinweis bei Notizen ohne Verbindungen.
-- Einstellungen: Farbe nach Ordner oder Alter, Größe von innerem und äußerem Ring, Neigung und Drehung ein oder aus.
-- Plugin-ID und Name: `argus-graph`, "Argus Graph". Beschreibung auf Englisch für die Community-Liste.
+- The view now reliably follows the active note. It reads the most recently used editor view, listens to `file-open`, `active-leaf-change` and `layout-change`, and also checks about three times a second in case an event is missed.
+- Clicking a star opens the note in the main area and makes it the new centre at once. Ctrl/Cmd-click opens a new tab. A graph or pinned view is never replaced.
+- Stars glide to their new places when the focus changes. The previous note moves out of the pupil into the ring, and the clicked star moves into the pupil.
+- Gentle tilt towards the pointer with a slight sway when idle, distant stars as parallax, and a slow rotation of the rings (paused while hovering a star). Both follow `prefers-reduced-motion`.
+- Trail of recently visited notes as clickable chips.
+- Hint for notes without connections.
+- Settings: colour by folder or age, size of inner and outer ring, tilt and rotation on or off.
+- Plugin ID and name: `argus-graph`, "Argus Graph". English description for the community directory.
 
 ## 0.1.0
 
-Erster Prototyp. Fokus-Graph als Auge: Pupille als schwarzes Loch, Links und Backlinks als leuchtende Fasern mit Lichtteilchen in Linkrichtung, zweiter Ring mit den Nachbarn der Nachbarn, Farbe nach Ordner, Hover und Klick zum Öffnen. Bei einem Fehler zeigt die Ansicht den Fehlertext an.
+First prototype. A focus graph shaped like an eye: the pupil as a black hole, links and backlinks as glowing fibres with light particles flowing in link direction, a second ring with neighbours of neighbours, colour by folder, hover and click to open. If something fails, the view shows the error text.
