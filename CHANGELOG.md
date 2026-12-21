@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.1
+
+Vorbereitung für die Community-Liste, nach Obsidians Lint-Regeln (`eslint-plugin-obsidianmd`, `npm run lint`):
+
+- Beim Deaktivieren schließt das Plugin die Ansicht nicht mehr selbst. So bleibt sie nach einem Update dort, wo du sie hingezogen hast.
+- Der Befehl heißt jetzt "Open view". Obsidian setzt "Argus Graph:" davor.
+- Animation über `window.requestAnimationFrame`, damit sie auch in ausgelagerten Fenstern läuft.
+- Build ohne das Paket `builtin-modules`, stattdessen Node selbst.
+
 ## 0.2.0
 
 - Die Ansicht folgt jetzt zuverlässig der aktiven Notiz. Sie liest die zuletzt benutzte Editor-Ansicht aus, hört auf `file-open`, `active-leaf-change` und `layout-change` und gleicht zusätzlich etwa dreimal pro Sekunde ab, falls ein Ereignis ausbleibt.
