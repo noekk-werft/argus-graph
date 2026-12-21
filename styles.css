@@ -11,6 +11,18 @@
   border-radius: 12px;
 }
 
+.argus-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  max-width: 100%;
+}
+
+.argus-pin.is-active {
+  color: var(--interactive-accent);
+}
+
 .argus-caption {
   font-size: var(--font-ui-small);
   color: var(--text-muted);

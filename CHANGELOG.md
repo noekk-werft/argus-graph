@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.4
+
+- **Touch:** tapping a star on a phone or tablet now selects it and shows its name, a second tap opens it. Before, a tap did nothing (ARG-005, ARG-006).
+- **Pin a note:** the pin button next to the caption, or the command "Pin or unpin the current note", keeps the eye on one note while you read elsewhere. Clicking a star still moves the pinned eye (ARG-010).
+- **Page preview:** hold Ctrl/Cmd while moving onto a star to see Obsidian's hover preview (ARG-011).
+- **Excluded folders:** a new setting hides folders such as templates or an archive from the rings (ARG-021).
+- **Pop-out windows:** the animation and sharpness now follow the window the view is in (ARG-031).
+- **Quality:** CI runs build, lint and tests on every pull request and before each release, and the layout logic has unit tests (`npm test`) (ARG-003, ARG-004).
+
 ## 0.2.3
 
 - Argus Graph is now in the Obsidian community plugin directory. The README explains how to install it from there.

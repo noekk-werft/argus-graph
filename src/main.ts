@@ -8,8 +8,9 @@ import {
   Setting,
   TFile,
   WorkspaceLeaf,
+  setIcon,
 } from "obsidian";
-import { DEFAULT_OPTIONS, IrisNode, Reverse, buildReverse, degree, folderOf, layout } from "./layout";
+import { DEFAULT_OPTIONS, IrisNode, Reverse, buildReverse, degree, folderFilter, folderOf, layout } from "./layout";
 
 const VIEW_TYPE = "argus-graph-view";
 const W = 400; // drawing area in fixed units, scaled to the pixel size
@@ -22,6 +23,7 @@ interface ArgusSettings {
   color: "folder" | "age";
   tilt: boolean;
   spin: boolean;
+  exclude: string;
 }
 
 const DEFAULT_SETTINGS: ArgusSettings = {
@@ -30,6 +32,7 @@ const DEFAULT_SETTINGS: ArgusSettings = {
   color: "folder",
   tilt: true,
   spin: true,
+  exclude: "",
 };
 
 interface Star extends IrisNode {
@@ -102,6 +105,16 @@ export default class ArgusPlugin extends Plugin {
       name: "Open view",
       callback: () => this.activate(),
     });
+    this.addCommand({
+      id: "toggle-pin",
+      name: "Pin or unpin the current note",
+      callback: () => {
+        for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE)) {
+          if (leaf.view instanceof ArgusView) leaf.view.togglePin();
+        }
+      },
+    });
+    this.registerHoverLinkSource(VIEW_TYPE, { display: "Argus Graph", defaultMod: true });
     this.addSettingTab(new ArgusSettingTab(this.app, this));
   }
 
@@ -202,6 +215,19 @@ class ArgusSettingTab extends PluginSettingTab {
           await this.plugin.saveSettings();
         })
       );
+
+    new Setting(containerEl)
+      .setName("Excluded folders")
+      .setDesc("Notes in these folders never appear in the rings, for example templates or an archive. One folder per line.")
+      .addTextArea((t) =>
+        t
+          .setPlaceholder("Templates\nArchive")
+          .setValue(s.exclude)
+          .onChange(async (v) => {
+            s.exclude = v;
+            await this.plugin.saveSettings();
+          })
+      );
   }
 }
 
@@ -213,6 +239,9 @@ class ArgusView extends ItemView {
   private canvas!: HTMLCanvasElement;
   private ctx!: CanvasRenderingContext2D;
   private caption!: HTMLElement;
+  private pinBtn!: HTMLElement;
+  private pinned = false;
+  private touch = false;
   private trailEl!: HTMLElement;
   private stars: Star[] = [];
   private leaving: Star[] = [];
@@ -263,9 +292,13 @@ class ArgusView extends ItemView {
       root.addClass("argus-root");
       this.canvas = root.createEl("canvas", { cls: "argus-canvas" });
       this.ctx = this.canvas.getContext("2d") as CanvasRenderingContext2D;
-      this.caption = root.createDiv({ cls: "argus-caption", text: "Argus Graph" });
+      const bar = root.createDiv({ cls: "argus-bar" });
+      this.caption = bar.createDiv({ cls: "argus-caption", text: "Argus Graph" });
+      this.pinBtn = bar.createDiv({ cls: "clickable-icon argus-pin", attr: { "aria-label": "Pin this note" } });
+      setIcon(this.pinBtn, "pin");
+      this.pinBtn.addEventListener("click", () => this.togglePin());
       this.trailEl = root.createDiv({ cls: "argus-trail" });
-      this.reduce = !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      this.reduce = !!this.win().matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
       for (let i = 0; i < 110; i++) {
         const h = hash("bg" + i);
@@ -281,14 +314,16 @@ class ArgusView extends ItemView {
       this.register(() => ro.disconnect());
       this.resize();
 
+      this.canvas.addEventListener("pointerdown", (ev) => {
+        this.touch = ev.pointerType !== "mouse";
+      });
       this.canvas.addEventListener("pointermove", (ev) => this.onMove(ev));
-      this.canvas.addEventListener("pointerleave", () => {
+      this.canvas.addEventListener("pointerleave", (ev) => {
         this.over = false;
-        this.setHover(null);
+        // A finger lifting also fires pointerleave: keep the tapped star selected.
+        if (ev.pointerType === "mouse") this.setHover(null);
       });
-      this.canvas.addEventListener("click", (ev) => {
-        if (this.hover) void this.openNote(this.hover.path, !!Keymap.isModEvent(ev));
-      });
+      this.canvas.addEventListener("click", (ev) => this.onClick(ev));
 
       this.reverse = buildReverse(this.app.metadataCache.resolvedLinks);
       // link changes: recompute the layout, but without gliding from the old centre
@@ -305,14 +340,14 @@ class ArgusView extends ItemView {
       this.syncFocus();
 
       this.last = performance.now();
-      this.raf = window.requestAnimationFrame(this.frame);
+      this.raf = this.win().requestAnimationFrame(this.frame);
     } catch (e) {
       this.fail(e);
     }
   }
 
   async onClose() {
-    window.cancelAnimationFrame(this.raf);
+    this.win().cancelAnimationFrame(this.raf);
   }
 
   applySettings() {
@@ -321,17 +356,29 @@ class ArgusView extends ItemView {
 
   /** Show errors instead of an empty view. */
   private fail(e: unknown) {
-    window.cancelAnimationFrame(this.raf);
+    this.win().cancelAnimationFrame(this.raf);
     console.error("[Argus Graph]", e);
     const msg = e instanceof Error ? `${e.name}: ${e.message}\n${e.stack ?? ""}` : String(e);
     this.contentEl.empty();
     this.contentEl.createEl("pre", { text: "Argus Graph error\n" + msg, cls: "argus-error" });
   }
 
+  /** The window this view lives in. Differs from the main window when the view is in a pop-out window. */
+  private win(): Window {
+    return this.containerEl.win ?? window;
+  }
+
+  togglePin() {
+    this.pinned = !this.pinned;
+    this.pinBtn.toggleClass("is-active", this.pinned);
+    this.pinBtn.setAttr("aria-label", this.pinned ? "Unpin, follow the active note again" : "Pin this note");
+    if (!this.pinned) this.syncFocus();
+  }
+
   private resize() {
     const avail = this.contentEl.clientWidth - 16;
     this.px = Math.max(200, Math.min(avail > 0 ? avail : 400, 640));
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = this.win().devicePixelRatio || 1;
     this.canvas.style.width = this.px + "px";
     this.canvas.style.height = this.px + "px";
     this.canvas.width = Math.round(this.px * dpr);
@@ -359,6 +406,7 @@ class ArgusView extends ItemView {
   }
 
   private syncFocus(opened?: TFile | null) {
+    if (this.pinned) return;
     const f = opened ?? this.currentFile();
     if (!f || f.extension !== "md") return;
     if (this.pendingPath) {
@@ -418,6 +466,7 @@ class ArgusView extends ItemView {
       ...DEFAULT_OPTIONS,
       maxInner: s.maxInner,
       maxOuter: s.maxOuter,
+      exclude: folderFilter(s.exclude),
     }).map((n) => {
       const o = old.get(n.path);
       const fromOldCenter = n.path === this.prevCenter;
@@ -468,15 +517,13 @@ class ArgusView extends ItemView {
     this.setCaption(s);
   }
 
-  private onMove(ev: PointerEvent) {
+  /** Star at a screen position. Fingers get a larger hit radius than the mouse. */
+  private hitAt(clientX: number, clientY: number, radius: number): Star | null {
     const r = this.canvas.getBoundingClientRect();
-    this.over = true;
-    this.mx = (ev.clientX - r.left) / r.width;
-    this.my = (ev.clientY - r.top) / r.height;
-    const x = this.mx * W;
-    const y = this.my * W;
+    const x = ((clientX - r.left) / r.width) * W;
+    const y = ((clientY - r.top) / r.height) * W;
     let best: Star | null = null;
-    let bd = 13 * 13;
+    let bd = radius * radius;
     for (const h of this.hits) {
       const d = (h.x - x) ** 2 + (h.y - y) ** 2;
       if (d < bd) {
@@ -484,7 +531,48 @@ class ArgusView extends ItemView {
         best = h.s;
       }
     }
-    this.setHover(best);
+    return best;
+  }
+
+  private onMove(ev: PointerEvent) {
+    const r = this.canvas.getBoundingClientRect();
+    this.over = true;
+    this.mx = (ev.clientX - r.left) / r.width;
+    this.my = (ev.clientY - r.top) / r.height;
+    if (ev.pointerType !== "mouse") return;
+    const s = this.hitAt(ev.clientX, ev.clientY, 13);
+    const changed = s !== this.hover;
+    this.setHover(s);
+    if (s && changed) this.preview(ev, s);
+  }
+
+  /** Ctrl/Cmd-hover shows Obsidian's page preview, like a link in the editor. */
+  private preview(ev: MouseEvent, s: Star) {
+    this.app.workspace.trigger("hover-link", {
+      event: ev,
+      source: VIEW_TYPE,
+      hoverParent: this,
+      targetEl: this.canvas,
+      linktext: s.path,
+      sourcePath: this.center ?? "",
+    });
+  }
+
+  /**
+   * Mouse: a click opens the star under the pointer.
+   * Touch: the first tap selects a star and shows its name, a second tap on it opens it.
+   */
+  private onClick(ev: MouseEvent) {
+    const s = this.hitAt(ev.clientX, ev.clientY, this.touch ? 22 : 13);
+    if (!s) {
+      if (this.touch) this.setHover(null);
+      return;
+    }
+    if (this.touch && s !== this.hover) {
+      this.setHover(s);
+      return;
+    }
+    void this.openNote(s.path, !!Keymap.isModEvent(ev));
   }
 
   /** Opens the note in the main area. The view's focus follows at once, without waiting for Obsidian's events. */
@@ -508,7 +596,7 @@ class ArgusView extends ItemView {
   }
 
   private frame = (now: number) => {
-    this.raf = window.requestAnimationFrame(this.frame);
+    this.raf = this.win().requestAnimationFrame(this.frame);
     if (!this.containerEl.isShown()) return;
     // Safety net: check the active note about three times a second in case an event is missed.
     if (++this.tick % 20 === 0) this.syncFocus();
