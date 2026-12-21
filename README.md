@@ -66,7 +66,7 @@ When there are more neighbours than room, the inner ring keeps the most connecte
 
 ## Status
 
-Version 0.2.3. Tested with generated data in a headless browser and in a real vault (following the active note, the trail, switching between notes). Ideas for later include pinning a note, tags as a colour source, true 3D and tuning for very large vaults. See the [changelog](CHANGELOG.md) for what changed.
+Version 0.2.3. Tested with generated data in a headless browser and in a real vault (following the active note, the trail, switching between notes). Planned work is in the [backlog](BACKLOG.md). See the [changelog](CHANGELOG.md) for what changed.
 
 ## License
 
