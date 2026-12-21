@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.3
+
+- Argus Graph is now in the Obsidian community plugin directory. The README explains how to install it from there.
+- Release files (`main.js`, `manifest.json`, `styles.css`) come with GitHub build provenance attestations.
+
 ## 0.2.2
 
 Fixes from the community directory's automated review:
