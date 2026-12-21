@@ -8,17 +8,17 @@ Ideas and open work for Argus Graph. IDs stay fixed once given, even when an ite
 |---|---|---|
 | ARG-001 | **Daily-use check.** A few days in a real vault: click on a star, trail, following the active note, no errors in the console. | S |
 | ARG-002 | **Themes and narrow sidebar.** Check light and dark theme and a narrow right sidebar. Caption and trail chips must stay readable. | S |
-| ARG-003 | **CI for pull requests.** Run `npm run build` and `npm run lint` on every PR and before each release, so problems show up before the directory's review does. | S |
-| ARG-004 | **Tests for the layout.** Unit tests for `src/layout.ts` (ring limits, angle order, sectors, empty note). It has no Obsidian dependency, so this is cheap. | S |
-| ARG-005 | **Bug: tapping a star on mobile.** A click only opens the star under the pointer, and that is only known from `pointermove`. A tap usually sends no move first, so nothing opens. Hit-test on the click position instead. | S |
-| ARG-006 | **Names on touch devices.** Titles only appear on hover, so phones and tablets never show them. Show the title on tap or long press. | S |
+| ARG-003 | ~~**CI for pull requests.**~~ Done in 0.2.4. Run `npm run build` and `npm run lint` on every PR and before each release, so problems show up before the directory's review does. | S |
+| ARG-004 | ~~**Tests for the layout.**~~ Done in 0.2.4. Unit tests for `src/layout.ts` (ring limits, angle order, sectors, empty note). It has no Obsidian dependency, so this is cheap. | S |
+| ARG-005 | ~~**Bug: tapping a star on mobile.**~~ Done in 0.2.4. A click only opens the star under the pointer, and that is only known from `pointermove`. A tap usually sends no move first, so nothing opens. Hit-test on the click position instead. | S |
+| ARG-006 | ~~**Names on touch devices.**~~ Done in 0.2.4. Titles only appear on hover, so phones and tablets never show them. Show the title on tap or long press. | S |
 
 ## Navigation
 
 | ID | Item | Size |
 |---|---|---|
-| ARG-010 | **Pin a note.** Keep the eye on one note while you browse elsewhere. A pin button next to the caption, plus a command. | S |
-| ARG-011 | **Hover preview.** Ctrl/Cmd-hover over a star shows Obsidian's page preview, like links in the editor. | S |
+| ARG-010 | ~~**Pin a note.**~~ Done in 0.2.4. Keep the eye on one note while you browse elsewhere. A pin button next to the caption, plus a command. | S |
+| ARG-011 | ~~**Hover preview.**~~ Done in 0.2.4. Ctrl/Cmd-hover over a star shows Obsidian's page preview, like links in the editor. | S |
 | ARG-012 | **Keyboard navigation.** Arrow keys move between stars, Enter opens, Backspace goes back along the trail. Also helps screen-reader users. | M |
 | ARG-013 | **Back and forward.** Two small buttons or commands that walk the trail, independent of Obsidian's own history. | S |
 | ARG-014 | **Remember focus and trail.** Keep the pinned note and the trail across restarts. | S |
@@ -30,7 +30,7 @@ Ideas and open work for Argus Graph. IDs stay fixed once given, even when an ite
 | ID | Item | Size |
 |---|---|---|
 | ARG-020 | **Colour by tag.** A third colour source next to folder and age, using the first tag of a note. | S |
-| ARG-021 | **Exclude folders and tags.** Hide templates, daily notes or an archive from the rings. | S |
+| ARG-021 | ~~**Exclude folders and tags.**~~ Done in 0.2.4. Hide templates, daily notes or an archive from the rings. | S |
 | ARG-022 | **Unresolved links.** Links to notes that do not exist yet as faint, hollow stars. Click creates the note. | M |
 | ARG-023 | **Attachments and canvases.** Optionally show linked images, PDFs and canvases as their own kind of star. | M |
 | ARG-024 | **Depth setting.** Choose between one ring and two, and later a third, faint ring. | M |
@@ -41,7 +41,7 @@ Ideas and open work for Argus Graph. IDs stay fixed once given, even when an ite
 | ID | Item | Size |
 |---|---|---|
 | ARG-030 | **Incremental backlink index.** The index is rebuilt in full on every metadata change. Update only the changed note. Matters from about 5,000 notes. | M |
-| ARG-031 | **Pop-out windows.** Draw with the view's own window, so the animation also runs when the view is moved into a separate window. | S |
+| ARG-031 | ~~**Pop-out windows.**~~ Done in 0.2.4. Draw with the view's own window, so the animation also runs when the view is moved into a separate window. | S |
 | ARG-032 | **Touch on mobile.** Tilt follows a finger drag, tap opens, long press shows the title. | M |
 | ARG-033 | **Settings search.** Adopt the declarative settings API (`getSettingDefinitions`) once `minAppVersion` can move to 1.13. Clears the last directory warning. | S |
 | ARG-034 | **Measure performance.** Frame time and index build time in the 4,839-note demo vault, as a baseline for ARG-030. | S |

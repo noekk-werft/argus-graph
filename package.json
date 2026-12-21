@@ -1,12 +1,13 @@
 {
   "name": "argus-graph",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Obsidian plugin: a focus graph shaped like an eye",
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",
     "build": "tsc --noEmit --skipLibCheck && node esbuild.config.mjs production",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "test": "node --experimental-strip-types --no-warnings --test tests/layout.test.mjs"
   },
   "license": "MIT",
   "devDependencies": {

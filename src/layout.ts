@@ -20,6 +20,8 @@ export interface LayoutOptions {
   perParent: number; // maximum children per inner node
   rInner: number;
   rOuter: number;
+  /** Paths for which this returns true never appear in the rings. */
+  exclude?: (path: string) => boolean;
 }
 
 export const DEFAULT_OPTIONS: LayoutOptions = {
@@ -79,6 +81,11 @@ export function layout(
   const back = new Set(incoming(rev, center));
   out.delete(center);
   back.delete(center);
+  const ex = opts.exclude;
+  if (ex) {
+    for (const p of out) if (ex(p)) out.delete(p);
+    for (const p of back) if (ex(p)) back.delete(p);
+  }
 
   // Inner ring: on overflow, keep the most connected neighbours first.
   let inner = Array.from(new Set([...out, ...back]));
@@ -114,7 +121,7 @@ export function layout(
   for (const parent of inner) {
     if (outerCount >= opts.maxOuter) break;
     const kids = Array.from(neighbours(resolved, rev, parent))
-      .filter((k) => !taken.has(k) && !innerSet.has(k))
+      .filter((k) => !taken.has(k) && !innerSet.has(k) && !ex?.(k))
       .map((k) => ({ k, d: degree(resolved, rev, k) }))
       .sort((a, b) => b.d - a.d || a.k.localeCompare(b.k))
       .slice(0, opts.perParent);
@@ -138,4 +145,14 @@ export function layout(
     });
   }
   return nodes;
+}
+
+/** Parses the "excluded folders" setting into a predicate. One folder per line or comma separated. */
+export function folderFilter(spec: string): ((path: string) => boolean) | undefined {
+  const dirs = spec
+    .split(/[\n,]/)
+    .map((d) => d.trim().replace(/^\/+|\/+$/g, ""))
+    .filter((d) => d.length > 0);
+  if (dirs.length === 0) return undefined;
+  return (path) => dirs.some((d) => path === d || path.startsWith(d + "/"));
 }
