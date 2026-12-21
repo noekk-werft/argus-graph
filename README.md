@@ -24,7 +24,7 @@ Argus Graph folgt der aktiven Notiz automatisch, auch wenn zuletzt ein anderer A
 
 ## Benutzung
 
-Befehl "Open Argus Graph" oder das Augen-Symbol in der linken Leiste. Die Ansicht öffnet sich in der rechten Seitenleiste.
+Befehl "Argus Graph: Open view" oder das Augen-Symbol in der linken Leiste. Die Ansicht öffnet sich in der rechten Seitenleiste.
 
 Unter Einstellungen, Community-Plugins, Argus Graph lassen sich einstellen: Farbe nach Ordner oder Alter, Größe von innerem und äußerem Ring, Neigung und Drehung.
 
@@ -53,7 +53,7 @@ Bei mehr Nachbarn als Platz bleiben im inneren Ring die am stärksten vernetzten
 
 ## Stand
 
-Version 0.2.0. Im Headless-Browser mit Testdaten und in einem echten Vault geprüft (Mitlaufen, Spur, Wechsel zwischen Notizen). Offen sind unter anderem eine Option zum Festpinnen einer Notiz, Tags als Farbquelle, ein echtes 3D und das Verhalten bei sehr großen Vaults. Die Änderungen stehen im [Changelog](CHANGELOG.md).
+Version 0.2.1. Im Headless-Browser mit Testdaten und in einem echten Vault geprüft (Mitlaufen, Spur, Wechsel zwischen Notizen). Offen sind unter anderem eine Option zum Festpinnen einer Notiz, Tags als Farbquelle, ein echtes 3D und das Verhalten bei sehr großen Vaults. Die Änderungen stehen im [Changelog](CHANGELOG.md).
 
 ## Lizenz
 

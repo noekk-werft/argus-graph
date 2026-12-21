@@ -76,7 +76,7 @@ function sprite(hue: number): HTMLCanvasElement {
   const key = Math.round(hue);
   let c = spriteCache.get(key);
   if (c) return c;
-  c = document.createElement("canvas");
+  c = createEl("canvas");
   c.width = c.height = 64;
   const g = c.getContext("2d") as CanvasRenderingContext2D;
   const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -99,7 +99,7 @@ export default class ArgusPlugin extends Plugin {
     this.addRibbonIcon("eye", "Open Argus Graph", () => this.activate());
     this.addCommand({
       id: "open-argus-graph",
-      name: "Open Argus Graph",
+      name: "Open view",
       callback: () => this.activate(),
     });
     this.addSettingTab(new ArgusSettingTab(this.app, this));
@@ -127,11 +127,7 @@ export default class ArgusPlugin extends Plugin {
       leaf = right;
       await leaf.setViewState({ type: VIEW_TYPE, active: true });
     }
-    workspace.revealLeaf(leaf);
-  }
-
-  onunload() {
-    this.app.workspace.detachLeavesOfType(VIEW_TYPE);
+    await workspace.revealLeaf(leaf);
   }
 }
 
@@ -309,14 +305,14 @@ class ArgusView extends ItemView {
       this.syncFocus();
 
       this.last = performance.now();
-      this.raf = requestAnimationFrame(this.frame);
+      this.raf = window.requestAnimationFrame(this.frame);
     } catch (e) {
       this.fail(e);
     }
   }
 
   async onClose() {
-    cancelAnimationFrame(this.raf);
+    window.cancelAnimationFrame(this.raf);
   }
 
   applySettings() {
@@ -325,7 +321,7 @@ class ArgusView extends ItemView {
 
   /** Fehler sichtbar machen, statt eine leere Ansicht zu zeigen. */
   private fail(e: unknown) {
-    cancelAnimationFrame(this.raf);
+    window.cancelAnimationFrame(this.raf);
     console.error("[Argus Graph]", e);
     const msg = e instanceof Error ? `${e.name}: ${e.message}\n${e.stack ?? ""}` : String(e);
     this.contentEl.empty();
@@ -512,7 +508,7 @@ class ArgusView extends ItemView {
   }
 
   private frame = (now: number) => {
-    this.raf = requestAnimationFrame(this.frame);
+    this.raf = window.requestAnimationFrame(this.frame);
     if (!this.containerEl.isShown()) return;
     // Sicherheitsnetz: etwa dreimal pro Sekunde die aktive Notiz abgleichen, falls ein Ereignis ausbleibt.
     if (++this.tick % 20 === 0) this.syncFocus();
