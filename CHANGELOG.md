@@ -6,7 +6,6 @@ Ready for the community directory, following Obsidian's lint rules (`eslint-plug
 
 - The plugin no longer closes its view when it is disabled, so after an update the view stays where you moved it.
 - The command is now called "Open view". Obsidian puts "Argus Graph:" in front of it.
-- Animation uses `window.requestAnimationFrame`, so it also runs in pop-out windows.
 - The build uses Node's own module list instead of the `builtin-modules` package.
 - README, changelog and code comments are in English.
 
