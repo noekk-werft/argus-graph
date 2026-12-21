@@ -41,7 +41,9 @@ In Settings, Community plugins, Argus Graph you can choose colour by folder or a
 
 ## Installation
 
-From the Community plugins browser in Obsidian once the plugin is listed there. Until then, install it by hand: copy [`main.js`, `manifest.json` and `styles.css`](../../releases/latest) from the latest release to `<vault>/.obsidian/plugins/argus-graph/` and enable the plugin in Settings, Community plugins.
+In Obsidian, open Settings, Community plugins, Browse, search for "Argus Graph", then install and enable it.
+
+To install by hand instead, copy [`main.js`, `manifest.json` and `styles.css`](../../releases/latest) from the latest release to `<vault>/.obsidian/plugins/argus-graph/` and enable the plugin in Settings, Community plugins. The release files carry GitHub build attestations, so you can check they were built from this repository with `gh attestation verify main.js --repo thor040175/argus-graph`.
 
 Build it yourself:
 
@@ -64,7 +66,7 @@ When there are more neighbours than room, the inner ring keeps the most connecte
 
 ## Status
 
-Version 0.2.2. Tested with generated data in a headless browser and in a real vault (following the active note, the trail, switching between notes). Ideas for later include pinning a note, tags as a colour source, true 3D and tuning for very large vaults. See the [changelog](CHANGELOG.md) for what changed.
+Version 0.2.3. Tested with generated data in a headless browser and in a real vault (following the active note, the trail, switching between notes). Ideas for later include pinning a note, tags as a colour source, true 3D and tuning for very large vaults. See the [changelog](CHANGELOG.md) for what changed.
 
 ## License
 
