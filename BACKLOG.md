@@ -8,8 +8,10 @@ Ideas and open work for Argus Graph. IDs stay fixed once given, even when an ite
 |---|---|---|
 | ARG-001 | **Daily-use check.** A few days in a real vault: click on a star, trail, following the active note, no errors in the console. | S |
 | ARG-002 | **Themes and narrow sidebar.** Check light and dark theme and a narrow right sidebar. Caption and trail chips must stay readable. | S |
-| ARG-003 | **CI for pull requests.** Run `npm run build` and `npm run lint` on every PR, so problems show up before the directory's review does. | S |
+| ARG-003 | **CI for pull requests.** Run `npm run build` and `npm run lint` on every PR and before each release, so problems show up before the directory's review does. | S |
 | ARG-004 | **Tests for the layout.** Unit tests for `src/layout.ts` (ring limits, angle order, sectors, empty note). It has no Obsidian dependency, so this is cheap. | S |
+| ARG-005 | **Bug: tapping a star on mobile.** A click only opens the star under the pointer, and that is only known from `pointermove`. A tap usually sends no move first, so nothing opens. Hit-test on the click position instead. | S |
+| ARG-006 | **Names on touch devices.** Titles only appear on hover, so phones and tablets never show them. Show the title on tap or long press. | S |
 
 ## Navigation
 
@@ -19,6 +21,9 @@ Ideas and open work for Argus Graph. IDs stay fixed once given, even when an ite
 | ARG-011 | **Hover preview.** Ctrl/Cmd-hover over a star shows Obsidian's page preview, like links in the editor. | S |
 | ARG-012 | **Keyboard navigation.** Arrow keys move between stars, Enter opens, Backspace goes back along the trail. Also helps screen-reader users. | M |
 | ARG-013 | **Back and forward.** Two small buttons or commands that walk the trail, independent of Obsidian's own history. | S |
+| ARG-014 | **Remember focus and trail.** Keep the pinned note and the trail across restarts. | S |
+| ARG-015 | **Context menu.** Right-click on a star: open to the right, open in a new window, reveal in file explorer, copy link. | S |
+| ARG-016 | **Drag a star into a note.** Dropping a star into the editor inserts a link to it. | S |
 
 ## What the eye shows
 
@@ -29,6 +34,7 @@ Ideas and open work for Argus Graph. IDs stay fixed once given, even when an ite
 | ARG-022 | **Unresolved links.** Links to notes that do not exist yet as faint, hollow stars. Click creates the note. | M |
 | ARG-023 | **Attachments and canvases.** Optionally show linked images, PDFs and canvases as their own kind of star. | M |
 | ARG-024 | **Depth setting.** Choose between one ring and two, and later a third, faint ring. | M |
+| ARG-025 | **Permanent labels.** Optionally show the names of inner-ring stars all the time, not only on hover. | M |
 
 ## Performance and platform
 
@@ -38,6 +44,8 @@ Ideas and open work for Argus Graph. IDs stay fixed once given, even when an ite
 | ARG-031 | **Pop-out windows.** Draw with the view's own window, so the animation also runs when the view is moved into a separate window. | S |
 | ARG-032 | **Touch on mobile.** Tilt follows a finger drag, tap opens, long press shows the title. | M |
 | ARG-033 | **Settings search.** Adopt the declarative settings API (`getSettingDefinitions`) once `minAppVersion` can move to 1.13. Clears the last directory warning. | S |
+| ARG-034 | **Measure performance.** Frame time and index build time in the 4,839-note demo vault, as a baseline for ARG-030. | S |
+| ARG-035 | **Moving between monitors.** Redraw sharply when the window moves to a screen with a different pixel density. | S |
 
 ## Later
 
