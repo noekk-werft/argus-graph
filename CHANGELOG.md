@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2
+
+Fixes from the community directory's automated review:
+
+- Requires Obsidian 1.7.2 or later. The view uses `revealLeaf` as it works since that version.
+- The command ID is now `open-view`. If you had a hotkey on "Open view", set it again.
+
 ## 0.2.1
 
 Ready for the community directory, following Obsidian's lint rules (`eslint-plugin-obsidianmd`, `npm run lint`):

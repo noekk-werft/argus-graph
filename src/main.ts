@@ -98,7 +98,7 @@ export default class ArgusPlugin extends Plugin {
     this.registerView(VIEW_TYPE, (leaf) => new ArgusView(leaf, this));
     this.addRibbonIcon("eye", "Open Argus Graph", () => this.activate());
     this.addCommand({
-      id: "open-argus-graph",
+      id: "open-view",
       name: "Open view",
       callback: () => this.activate(),
     });
