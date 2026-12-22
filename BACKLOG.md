@@ -44,14 +44,14 @@ Ideas and open work for Argus Graph. IDs stay fixed once given, even when an ite
 | ARG-031 | ~~**Pop-out windows.**~~ Done in 0.2.4. Draw with the view's own window, so the animation also runs when the view is moved into a separate window. | S |
 | ARG-032 | ~~**Touch on mobile.**~~ Done in 0.4.0. Tilt follows a finger drag, tap opens, long press shows the title. | M |
 | ARG-033 | ~~**Settings search.**~~ Done in 0.2.5, with the classic settings page kept as a fallback for older versions. | S |
-| ARG-034 | **Measure performance.** Frame time and index build time in the 4,839-note demo vault, as a baseline for ARG-030. | S |
+| ARG-034 | ~~**Measure performance.**~~ Done in 0.6.0 with `npm run perf` on a generated vault of 4,839 notes: full index 5 ms, one edited note 4 ms, 100 deleted notes 8 ms (before: about 870 ms). | S |
 | ARG-035 | ~~**Moving between monitors.**~~ Done in 0.3.0. Redraw sharply when the window moves to a screen with a different pixel density. | S |
 
 ## Later
 
 | ID | Item | Size |
 |---|---|---|
-| ARG-040 | **True 3D.** Rings as tilted orbits in real depth, still without a 3D library. | L |
+| ARG-040 | ~~**True 3D.**~~ Done in 0.6.0. Rings as tilted orbits in real depth, still without a 3D library. | L |
 | ARG-041 | ~~**Snapshot.**~~ Done in 0.3.0. Save the current eye as a PNG, for notes or sharing. | S |
 | ARG-042 | ~~**German interface.**~~ Done in 0.3.0. Follow Obsidian's language setting for all labels and settings. | S |
 | ARG-043 | **Time travel.** A slider that shows the neighbourhood as it looked by modification date. | L |

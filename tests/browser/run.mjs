@@ -171,3 +171,76 @@ check("German labels fit a narrow sidebar", async () => {
   assert.match(await caption(), /5 Verbindungen/);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
 });
+
+const settle = () => page.waitForTimeout(1300);
+const drag = async (from, by) => {
+  await page.mouse.move(...from);
+  await page.mouse.down();
+  await page.mouse.move(from[0] + by[0], from[1] + by[1], { steps: 8 });
+  await page.mouse.up();
+};
+
+check("3D: the button switches, orbits have depth, a drag turns them", async () => {
+  await page.click("[data-icon=orbit]");
+  await settle();
+  assert.equal(await page.evaluate(() => window.plugin.data.view3d), true);
+  const z = () => page.evaluate(() => window.view.stars.map((s) => s.z));
+  const before = await z();
+  assert.ok(Math.min(...before) < -40 && Math.max(...before) > 40);
+  await shot("3d");
+  await drag([30, 380], [90, -40]);
+  assert.equal(await center(), "Hub.md");
+  assert.notDeepEqual(await z(), before);
+  await shot("3d-turned");
+  await page.click("[data-icon=orbit]");
+  await settle();
+  assert.ok((await z()).every((v) => v >= 0));
+});
+
+check("3D: stars can still be named and opened, also after a drag", async () => {
+  await open({ view3d: true, maxThird: 40, labels: true });
+  await drag([30, 380], [60, 20]);
+  await page.waitForTimeout(100);
+  await page.mouse.move(...(await at("Work/Plan.md")));
+  assert.match(await caption(), /^Plan/);
+  await page.mouse.click(...(await at("Work/Plan.md")));
+  await page.waitForTimeout(100);
+  assert.equal(await center(), "Work/Plan.md");
+});
+
+check("3D: on touch a drag turns, a tap still selects", async () => {
+  await open({ view3d: true }, { context: { hasTouch: true } });
+  await page.touchscreen.tap(...(await at("Work/Plan.md")));
+  assert.match(await caption(), /^Plan/);
+  const rot = await page.evaluate(() => window.view.rot);
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, x) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: x ? [{ x, y: 200 }] : [] });
+  await touch("touchStart", 150);
+  for (let x = 160; x <= 250; x += 10) await touch("touchMove", x);
+  await touch("touchEnd");
+  assert.ok((await page.evaluate(() => window.view.rot)) < rot - 0.3);
+  assert.equal(await center(), "Hub.md");
+});
+
+check("3D: Shift with the arrow keys turns the eye", async () => {
+  await open({ view3d: true });
+  await page.focus("canvas");
+  const angle = () => page.evaluate(() => [window.view.rot, window.view.pitch]);
+  const [rot, pitch] = await angle();
+  await page.keyboard.press("Shift+ArrowRight");
+  await page.keyboard.press("Shift+ArrowDown");
+  const [rot2, pitch2] = await angle();
+  assert.ok(rot2 < rot && pitch2 > pitch);
+  assert.match(await caption(), /^Hub/);
+});
+
+check("deleting many notes rebuilds once per frame, not once per note", async () => {
+  await page.evaluate(() => {
+    window.count = 0;
+    const real = window.view.rebuild.bind(window.view);
+    window.view.rebuild = () => (window.count++, real());
+    for (let i = 0; i < 50; i++) window.app.vault.trigger("delete", {});
+  });
+  await page.waitForTimeout(200);
+  assert.equal(await page.evaluate(() => window.count), 1);
+});

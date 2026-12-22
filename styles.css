@@ -12,6 +12,14 @@
   border-radius: 12px;
 }
 
+.argus-canvas.is-3d {
+  cursor: grab;
+}
+
+.argus-canvas.is-turning {
+  cursor: grabbing;
+}
+
 .argus-bar {
   display: flex;
   align-items: center;
@@ -20,7 +28,8 @@
   max-width: 100%;
 }
 
-.argus-pin.is-active {
+.argus-pin.is-active,
+.argus-3d.is-active {
   color: var(--interactive-accent);
 }
 
