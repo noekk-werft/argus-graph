@@ -12,6 +12,8 @@ Ideas and open work for Argus Graph. IDs stay fixed once given, even when an ite
 | ARG-004 | ~~**Tests for the layout.**~~ Done in 0.2.4. Unit tests for `src/layout.ts` (ring limits, angle order, sectors, empty note). It has no Obsidian dependency, so this is cheap. | S |
 | ARG-005 | ~~**Bug: tapping a star on mobile.**~~ Done in 0.2.4. A click only opens the star under the pointer, and that is only known from `pointermove`. A tap usually sends no move first, so nothing opens. Hit-test on the click position instead. | S |
 | ARG-006 | ~~**Names on touch devices.**~~ Done in 0.2.4. Titles only appear on hover, so phones and tablets never show them. Show the title on tap or long press. | S |
+| ARG-007 | **Long names in the trail.** A long note name in a trail chip is cut off at both ends. It should start at the beginning and end with an ellipsis. | S |
+| ARG-008 | **Tooltip over the caption.** Hovering the eye shows its screen-reader label as a tooltip, which covers the caption and the buttons. Keep the label for screen readers without the tooltip. | S |
 
 ## Navigation
 
