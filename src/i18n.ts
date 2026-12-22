@@ -41,6 +41,11 @@ const en = {
     "The rings turn slowly. Pauses while you hover a star. Both motion options are ignored if your system asks for reduced motion.",
   exclude: "Excluded folders",
   excludeDesc: "Notes in these folders never appear in the rings, for example templates or an archive. One folder per line.",
+  missing: "Show missing notes",
+  missingDesc: "Links to notes that do not exist yet appear as faint, hollow stars. Clicking one creates the note.",
+  missingNote: "not created yet, click to create",
+  labels: "Always show names",
+  labelsDesc: "Shows the names of the inner ring all the time, not only on hover.",
 };
 
 type Key = keyof typeof en;
@@ -86,6 +91,11 @@ const de: Record<Key, string> = {
     "Die Ringe drehen sich langsam und halten an, solange du einen Stern überfährst. Beide Bewegungen entfallen, wenn dein System reduzierte Bewegung wünscht.",
   exclude: "Ausgeblendete Ordner",
   excludeDesc: "Notizen in diesen Ordnern erscheinen nie in den Ringen, etwa Vorlagen oder ein Archiv. Ein Ordner pro Zeile.",
+  missing: "Fehlende Notizen zeigen",
+  missingDesc: "Links auf Notizen, die es noch nicht gibt, erscheinen als blasse, hohle Sterne. Ein Klick legt die Notiz an.",
+  missingNote: "noch nicht angelegt, Klick legt sie an",
+  labels: "Namen immer zeigen",
+  labelsDesc: "Zeigt die Namen des inneren Rings dauerhaft, nicht nur beim Überfahren.",
 };
 
 let dict: Record<Key, string> = en;

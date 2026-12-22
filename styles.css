@@ -8,6 +8,7 @@
 
 .argus-canvas {
   display: block;
+  touch-action: none;
   border-radius: 12px;
 }
 

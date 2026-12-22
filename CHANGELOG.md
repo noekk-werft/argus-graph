@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- **Missing notes:** links to notes that do not exist yet appear as faint, hollow stars with a dashed fibre. Clicking one creates the note, like an unresolved link in the editor. Can be turned off (ARG-022).
+- **Always show names:** an optional setting labels the whole inner ring, not only the hovered star (ARG-025).
+- **Faster on big vaults:** when you edit a note, only that note's links are re-indexed instead of the whole vault (ARG-030).
+- **Touch tilt:** dragging a finger over the eye tilts it, like the mouse does (ARG-032).
+
 ## 0.3.0
 
 - **Back and forward:** arrow buttons next to the caption and two commands walk your path through the eye like a browser history (ARG-013).

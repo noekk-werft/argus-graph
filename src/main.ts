@@ -16,7 +16,19 @@ import {
   setIcon,
 } from "obsidian";
 import { initI18n, t as tr } from "./i18n";
-import { DEFAULT_OPTIONS, IrisNode, Reverse, buildReverse, degree, folderFilter, folderOf, layout } from "./layout";
+import {
+  DEFAULT_OPTIONS,
+  Forward,
+  IrisNode,
+  Reverse,
+  buildForward,
+  buildReverse,
+  degree,
+  folderFilter,
+  folderOf,
+  layout,
+  updateLinks,
+} from "./layout";
 
 const VIEW_TYPE = "argus-graph-view";
 const W = 400; // drawing area in fixed units, scaled to the pixel size
@@ -30,6 +42,8 @@ interface ArgusSettings {
   tilt: boolean;
   spin: boolean;
   exclude: string;
+  missing: boolean;
+  labels: boolean;
 }
 
 const DEFAULT_SETTINGS: ArgusSettings = {
@@ -39,6 +53,8 @@ const DEFAULT_SETTINGS: ArgusSettings = {
   tilt: true,
   spin: true,
   exclude: "",
+  missing: true,
+  labels: false,
 };
 
 interface Star extends IrisNode {
@@ -164,6 +180,8 @@ const text = () =>
     tilt: [tr("tilt"), tr("tiltDesc")],
     spin: [tr("spin"), tr("spinDesc")],
     exclude: [tr("exclude"), tr("excludeDesc")],
+    missing: [tr("missing"), tr("missingDesc")],
+    labels: [tr("labels"), tr("labelsDesc")],
   }) as const;
 
 class ArgusSettingTab extends PluginSettingTab {
@@ -192,6 +210,8 @@ class ArgusSettingTab extends PluginSettingTab {
       },
       { name: TEXT.tilt[0], desc: TEXT.tilt[1], control: { type: "toggle", key: "tilt" } },
       { name: TEXT.spin[0], desc: TEXT.spin[1], control: { type: "toggle", key: "spin" } },
+      { name: TEXT.missing[0], desc: TEXT.missing[1], control: { type: "toggle", key: "missing" } },
+      { name: TEXT.labels[0], desc: TEXT.labels[1], control: { type: "toggle", key: "labels" } },
       {
         name: TEXT.exclude[0],
         desc: TEXT.exclude[1],
@@ -244,7 +264,7 @@ class ArgusSettingTab extends PluginSettingTab {
     slider("maxInner", 8, 60, 2);
     slider("maxOuter", 0, 120, 4);
 
-    for (const key of ["tilt", "spin"] as const) {
+    for (const key of ["tilt", "spin", "missing", "labels"] as const) {
       new Setting(containerEl)
         .setName(TEXT[key][0])
         .setDesc(TEXT[key][1])
@@ -270,6 +290,8 @@ class ArgusView extends ItemView {
   private forward: string[] = [];
   private lastDpr = 0;
   private reverse: Reverse = new Map();
+  private forwardIdx: Forward = new Map();
+  private linksDirty = false;
   private canvas!: HTMLCanvasElement;
   private ctx!: CanvasRenderingContext2D;
   private caption!: HTMLElement;
@@ -371,14 +393,29 @@ class ArgusView extends ItemView {
       this.canvas.addEventListener("contextmenu", (ev) => this.onContextMenu(ev));
       this.canvas.addEventListener("dragstart", (ev) => this.onDragStart(ev));
 
-      this.reverse = buildReverse(this.app.metadataCache.resolvedLinks);
-      // link changes: recompute the layout, but without gliding from the old centre
+      this.reindex();
+      // One note's links changed: update the indexes for that note only.
+      this.registerEvent(
+        this.app.metadataCache.on("resolve", (f) => {
+          updateLinks(this.reverse, this.forwardIdx, f.path, Object.keys(this.app.metadataCache.resolvedLinks[f.path] ?? {}));
+          this.linksDirty = true;
+        })
+      );
+      // All pending changes are in: recompute the layout, but without gliding from the old centre.
       this.registerEvent(
         this.app.metadataCache.on("resolved", () => {
-          this.reverse = buildReverse(this.app.metadataCache.resolvedLinks);
+          if (!this.linksDirty) return;
+          this.linksDirty = false;
           this.rebuild();
         })
       );
+      // Deletes and renames touch other notes' links too, so rebuild the indexes then.
+      const full = () => {
+        this.reindex();
+        this.rebuild();
+      };
+      this.registerEvent(this.app.vault.on("delete", full));
+      this.registerEvent(this.app.vault.on("rename", full));
       const sync = () => this.syncFocus();
       this.registerEvent(this.app.workspace.on("file-open", (f) => this.syncFocus(f)));
       this.registerEvent(this.app.workspace.on("active-leaf-change", sync));
@@ -407,6 +444,12 @@ class ArgusView extends ItemView {
     const msg = e instanceof Error ? `${e.name}: ${e.message}\n${e.stack ?? ""}` : String(e);
     this.contentEl.empty();
     this.contentEl.createEl("pre", { text: "Argus Graph error\n" + msg, cls: "argus-error" });
+  }
+
+  private reindex() {
+    const resolved = this.app.metadataCache.resolvedLinks;
+    this.reverse = buildReverse(resolved);
+    this.forwardIdx = buildForward(resolved);
   }
 
   /** The window this view lives in. Differs from the main window when the view is in a pop-out window. */
@@ -562,13 +605,14 @@ class ArgusView extends ItemView {
       maxInner: s.maxInner,
       maxOuter: s.maxOuter,
       exclude: folderFilter(s.exclude),
+      ghosts: s.missing ? Object.keys(this.app.metadataCache.unresolvedLinks[this.center] ?? {}) : [],
     }).map((n) => {
       const o = old.get(n.path);
       const fromOldCenter = n.path === this.prevCenter;
       return {
         ...n,
-        hue: this.hueFor(n.path),
-        deg: degree(resolved, this.reverse, n.path),
+        hue: n.ghost ? 40 : this.hueFor(n.path),
+        deg: n.ghost ? 0 : degree(resolved, this.reverse, n.path),
         phase: (hash(n.path) % 628) / 100,
         ca: o ? o.ca : n.angle,
         cr: o ? o.cr : fromOldCenter ? 0 : this.pr,
@@ -593,6 +637,10 @@ class ArgusView extends ItemView {
     }
     if (!s) {
       this.caption.setText(`${title(this.center)} \u00B7 ${tr("connections", { n: this.centerDeg })}`);
+      return;
+    }
+    if (s.ghost) {
+      this.caption.setText(`${s.path} \u00B7 ${tr("missingNote")}`);
       return;
     }
     const rel =
@@ -640,7 +688,7 @@ class ArgusView extends ItemView {
     const s = this.hitAt(ev.clientX, ev.clientY, 13);
     const changed = s !== this.hover;
     this.setHover(s);
-    if (s && changed) this.preview(ev, s);
+    if (s && changed && !s.ghost) this.preview(ev, s);
   }
 
   /** Ctrl/Cmd-hover shows Obsidian's page preview, like a link in the editor. */
@@ -667,6 +715,11 @@ class ArgusView extends ItemView {
     }
     if (this.touch && s !== this.hover) {
       this.setHover(s);
+      return;
+    }
+    if (s.ghost) {
+      // Creates the note the way a click on an unresolved link in the editor does.
+      void this.app.workspace.openLinkText(s.path, this.center ?? "", Keymap.isModEvent(ev));
       return;
     }
     void this.openNote(s.path, !!Keymap.isModEvent(ev));
@@ -896,10 +949,13 @@ class ArgusView extends ItemView {
       const [cx, cy] = this.place(s.ca + 0.07, mid, 0);
       g.strokeStyle = `hsla(${s.hue},65%,62%,${(hot ? 0.95 : 0.3) * s.al})`;
       g.lineWidth = hot ? 2.2 : s.kind === "both" ? 1.6 : 0.9;
+      if (s.ghost) g.setLineDash([2, 4]);
       g.beginPath();
       g.moveTo(x0, y0);
       g.quadraticCurveTo(cx, cy, s.x, s.y);
       g.stroke();
+      g.setLineDash([]);
+      if (s.ghost) continue;
 
       const flows = s.kind === "both" ? [0, 1] : [s.kind === "out" ? 0 : 1];
       for (const dir of flows) {
@@ -930,7 +986,18 @@ class ArgusView extends ItemView {
         (hot ? 1.7 : 1) *
         s.sc;
       g.globalAlpha = (s.depth === 1 ? 1 : 0.75) * Math.min(1, s.al);
-      g.drawImage(sprite(s.hue), s.x - size, s.y - size, size * 2, size * 2);
+      if (s.ghost) {
+        // a note that does not exist yet: a faint hollow star
+        g.strokeStyle = `rgba(235,225,205,${hot ? 0.9 : 0.45})`;
+        g.lineWidth = 1;
+        g.setLineDash([2, 2]);
+        g.beginPath();
+        g.arc(s.x, s.y, size * 0.45, 0, Math.PI * 2);
+        g.stroke();
+        g.setLineDash([]);
+      } else {
+        g.drawImage(sprite(s.hue), s.x - size, s.y - size, size * 2, size * 2);
+      }
       if (s.al > 0.6) this.hits.push({ s, x: s.x, y: s.y });
     }
     g.globalAlpha = 1;
@@ -964,10 +1031,25 @@ class ArgusView extends ItemView {
       g.fillStyle = "rgba(235,225,205,0.55)";
       g.fillText(tr("noConnections"), C, C + pr * this.cX + 28);
     }
+    if (set.labels) {
+      // permanent names for the inner ring, pointing outwards
+      g.font = "9px Georgia, serif";
+      g.fillStyle = "rgba(235,225,205,0.7)";
+      for (const s of this.stars) {
+        if (s.depth !== 1 || s === this.hover || s.al < 0.6) continue;
+        const dx = s.x - C;
+        const dy = s.y - C;
+        const len = Math.hypot(dx, dy) || 1;
+        const name = s.ghost ? s.path : title(s.path);
+        g.textAlign = Math.abs(dx) < 8 ? "center" : dx > 0 ? "left" : "right";
+        g.fillText(name.length > 18 ? name.slice(0, 17) + "\u2026" : name, s.x + (dx / len) * 13, s.y + (dy / len) * 13 + 3);
+      }
+      g.font = "12px Georgia, serif";
+    }
     if (this.hover) {
       g.fillStyle = "rgba(235,225,205,0.9)";
       g.textAlign = this.hover.x > C ? "left" : "right";
-      g.fillText(title(this.hover.path), this.hover.x + (this.hover.x > C ? 12 : -12), this.hover.y + 4);
+      g.fillText(this.hover.ghost ? this.hover.path : title(this.hover.path), this.hover.x + (this.hover.x > C ? 12 : -12), this.hover.y + 4);
     }
   }
 }

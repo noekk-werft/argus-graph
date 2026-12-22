@@ -1,7 +1,7 @@
 // Run with: npm test  (Node 22.6+, uses --experimental-strip-types to load the TypeScript source)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_OPTIONS, buildReverse, degree, folderFilter, folderOf, layout } from "../src/layout.ts";
+import { DEFAULT_OPTIONS, buildForward, buildReverse, degree, folderFilter, folderOf, layout, updateLinks } from "../src/layout.ts";
 
 const links = {
   "a.md": { "b.md": 1, "c.md": 1 },
@@ -75,4 +75,32 @@ test("excluded folders never appear in the rings", () => {
   const nodes = layout("a.md", links, rev, { ...DEFAULT_OPTIONS, exclude: folderFilter("Templates") });
   assert.ok(!nodes.some((n) => n.path.startsWith("Templates/")));
   assert.ok(nodes.some((n) => n.path === "x/f.md"));
+});
+
+test("updateLinks keeps both indexes equal to a full rebuild", () => {
+  const r = buildReverse(links);
+  const f = buildForward(links);
+  // b stops linking to d and starts linking to c
+  const changed = { ...links, "b.md": { "a.md": 1, "c.md": 1 } };
+  updateLinks(r, f, "b.md", Object.keys(changed["b.md"]));
+  assert.deepEqual(r, buildReverse(changed));
+  assert.deepEqual(f, buildForward(changed));
+  // c is deleted
+  const { ["c.md"]: _gone, ...deleted } = changed;
+  updateLinks(r, f, "c.md", []);
+  assert.deepEqual(r, buildReverse(deleted));
+  assert.deepEqual(f, buildForward(deleted));
+});
+
+test("missing notes join the inner ring as ghosts after the real ones", () => {
+  const nodes = layout("a.md", links, rev, { ...DEFAULT_OPTIONS, ghosts: ["zeta", "Templates/new"] , exclude: folderFilter("Templates") });
+  const ghosts = nodes.filter((n) => n.ghost);
+  assert.deepEqual(ghosts.map((n) => n.path), ["zeta"]);
+  assert.equal(ghosts[0].depth, 1);
+  assert.equal(nodes.filter((n) => n.depth === 1).length, 4);
+});
+
+test("ghosts never push real neighbours out of a full ring", () => {
+  const nodes = layout("a.md", links, rev, { ...DEFAULT_OPTIONS, maxInner: 4, ghosts: ["zeta"] });
+  assert.ok(!nodes.some((n) => n.ghost));
 });

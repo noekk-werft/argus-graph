@@ -12,6 +12,7 @@ export interface IrisNode {
   radius: number;
   kind: NodeKind; // only relevant for depth 1
   parent?: string; // only for depth 2
+  ghost?: boolean; // a link to a note that does not exist yet
 }
 
 export interface LayoutOptions {
@@ -22,6 +23,8 @@ export interface LayoutOptions {
   rOuter: number;
   /** Paths for which this returns true never appear in the rings. */
   exclude?: (path: string) => boolean;
+  /** Link texts of notes the centre links to that do not exist yet. Shown at the end of the inner ring. */
+  ghosts?: string[];
 }
 
 export const DEFAULT_OPTIONS: LayoutOptions = {
@@ -31,6 +34,41 @@ export const DEFAULT_OPTIONS: LayoutOptions = {
   rInner: 108,
   rOuter: 158,
 };
+
+/** Forward index: source -> the set of notes it links to. Kept next to the backlink index so it can be updated per note. */
+export type Forward = Map<string, Set<string>>;
+
+export function buildForward(resolved: ResolvedLinks): Forward {
+  const fwd: Forward = new Map();
+  for (const src of Object.keys(resolved)) fwd.set(src, new Set(Object.keys(resolved[src])));
+  return fwd;
+}
+
+/**
+ * Updates both indexes after one note's links changed, instead of rebuilding them for the whole vault.
+ * Pass an empty list for a deleted note.
+ */
+export function updateLinks(rev: Reverse, fwd: Forward, src: string, targets: string[]) {
+  const before = fwd.get(src) ?? new Set<string>();
+  const after = new Set(targets);
+  for (const dst of before) {
+    if (after.has(dst)) continue;
+    const set = rev.get(dst);
+    set?.delete(src);
+    if (set && set.size === 0) rev.delete(dst);
+  }
+  for (const dst of after) {
+    if (before.has(dst)) continue;
+    let set = rev.get(dst);
+    if (!set) {
+      set = new Set();
+      rev.set(dst, set);
+    }
+    set.add(src);
+  }
+  if (after.size === 0) fwd.delete(src);
+  else fwd.set(src, after);
+}
 
 /** Backlink index: target -> all sources linking to it. */
 export function buildReverse(resolved: ResolvedLinks): Reverse {
@@ -99,7 +137,14 @@ export function layout(
   // Angular order: same folders sit together, then alphabetical.
   inner.sort((a, b) => folderOf(a).localeCompare(folderOf(b)) || a.localeCompare(b));
 
-  const n = inner.length;
+  const ghosts = (opts.ghosts ?? [])
+    .filter((g) => !ex?.(g))
+    .slice(0, Math.max(0, opts.maxInner - inner.length))
+    .sort((a, b) => a.localeCompare(b));
+  const ring = [...inner, ...ghosts];
+  const ghostSet = new Set(ghosts);
+
+  const n = ring.length;
   const nodes: IrisNode[] = [];
   if (n === 0) return nodes;
 
@@ -108,9 +153,13 @@ export function layout(
   const innerSet = new Set(inner);
   const angleOf = new Map<string, number>();
 
-  inner.forEach((p, i) => {
+  ring.forEach((p, i) => {
     const angle = start + i * step;
     angleOf.set(p, angle);
+    if (ghostSet.has(p)) {
+      nodes.push({ path: p, depth: 1, angle, radius: opts.rInner, kind: "out", ghost: true });
+      return;
+    }
     const kind: NodeKind = out.has(p) && back.has(p) ? "both" : out.has(p) ? "out" : "back";
     nodes.push({ path: p, depth: 1, angle, radius: opts.rInner, kind });
   });
