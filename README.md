@@ -42,7 +42,7 @@ Obsidian's global graph shows everything at once, which quickly turns into a hai
 
 Run the command "Argus Graph: Open view" or click the eye icon in the left ribbon. The view opens in the right sidebar.
 
-In Settings, Community plugins, Argus Graph you can choose colour by folder, tag or age, set the size of the inner and outer ring, turn tilt and rotation on or off, and exclude folders such as templates or an archive, show or hide missing notes, and show the names of the inner ring all the time. Commands exist for pin, back, forward and snapshot. The interface follows Obsidian's language setting (English or German).
+In Settings, Community plugins, Argus Graph you can choose colour by folder, tag or age, set the size of the inner and outer ring, turn tilt and rotation on or off, and exclude folders such as templates or an archive, show or hide missing notes, and show the names of the inner ring all the time. Commands exist for pin, back, forward and snapshot. The interface follows Obsidian's language setting (English or German). Requires Obsidian 1.8.7 or later.
 
 ## Installation
 
@@ -71,7 +71,7 @@ When there are more neighbours than room, the inner ring keeps the most connecte
 
 ## Status
 
-Version 0.4.0. Tested with generated data in a headless browser and in a real vault (following the active note, the trail, switching between notes). Planned work is in the [backlog](BACKLOG.md). See the [changelog](CHANGELOG.md) for what changed.
+Version 0.4.1. Tested with generated data in a headless browser and in a real vault (following the active note, the trail, switching between notes). Planned work is in the [backlog](BACKLOG.md). See the [changelog](CHANGELOG.md) for what changed.
 
 ## License
 

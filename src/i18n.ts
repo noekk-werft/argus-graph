@@ -1,4 +1,4 @@
-import { getLanguage, requireApiVersion } from "obsidian";
+import { getLanguage } from "obsidian";
 
 const en = {
   openView: "Open view",
@@ -102,8 +102,6 @@ let dict: Record<Key, string> = en;
 
 /** Picks the interface language once at load, following Obsidian's language setting. */
 export function initI18n() {
-  // getLanguage exists since Obsidian 1.8.7. Older versions stay in English.
-  if (!requireApiVersion("1.8.7")) return;
   dict = getLanguage().toLowerCase().startsWith("de") ? de : en;
 }
 
