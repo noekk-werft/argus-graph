@@ -6,6 +6,7 @@ import {
   Plugin,
   PluginSettingTab,
   Setting,
+  SettingDefinitionItem,
   TFile,
   WorkspaceLeaf,
   setIcon,
@@ -144,89 +145,111 @@ export default class ArgusPlugin extends Plugin {
   }
 }
 
+const TEXT = {
+  color: ["Colour by", "Folder gives each top-level folder its own hue. Age runs from warm (recently changed) to cool (old)."],
+  maxInner: ["Inner ring size", "Maximum number of directly linked notes shown. The most connected ones are kept."],
+  maxOuter: ["Outer ring size", "Maximum number of notes two links away."],
+  tilt: ["Tilt with the pointer", "The eye turns slightly towards the pointer and sways gently when idle."],
+  spin: [
+    "Slow rotation",
+    "The rings turn slowly. Pauses while you hover a star. Both motion options are ignored if your system asks for reduced motion.",
+  ],
+  exclude: [
+    "Excluded folders",
+    "Notes in these folders never appear in the rings, for example templates or an archive. One folder per line.",
+  ],
+} as const;
+
 class ArgusSettingTab extends PluginSettingTab {
   constructor(app: App, private plugin: ArgusPlugin) {
     super(app, plugin);
   }
 
+  /** Obsidian 1.13 and later render these and include them in the settings search. */
+  getSettingDefinitions(): SettingDefinitionItem<keyof ArgusSettings>[] {
+    return [
+      {
+        name: TEXT.color[0],
+        desc: TEXT.color[1],
+        control: { type: "dropdown", key: "color", options: { folder: "Folder", age: "Age" } },
+      },
+      {
+        name: TEXT.maxInner[0],
+        desc: TEXT.maxInner[1],
+        control: { type: "slider", key: "maxInner", min: 8, max: 60, step: 2 },
+      },
+      {
+        name: TEXT.maxOuter[0],
+        desc: TEXT.maxOuter[1],
+        control: { type: "slider", key: "maxOuter", min: 0, max: 120, step: 4 },
+      },
+      { name: TEXT.tilt[0], desc: TEXT.tilt[1], control: { type: "toggle", key: "tilt" } },
+      { name: TEXT.spin[0], desc: TEXT.spin[1], control: { type: "toggle", key: "spin" } },
+      {
+        name: TEXT.exclude[0],
+        desc: TEXT.exclude[1],
+        control: { type: "textarea", key: "exclude", placeholder: "Templates\nArchive", rows: 3 },
+      },
+    ];
+  }
+
+  getControlValue(key: string): unknown {
+    return this.plugin.settings[key as keyof ArgusSettings];
+  }
+
+  async setControlValue(key: string, value: unknown) {
+    const s = this.plugin.settings as unknown as Record<string, unknown>;
+    s[key] = key === "color" ? (value === "age" ? "age" : "folder") : value;
+    await this.plugin.saveSettings();
+  }
+
+  /** Fallback for Obsidian before 1.13, which has no declarative settings. */
   display() {
     const { containerEl } = this;
     containerEl.empty();
     const s = this.plugin.settings;
 
     new Setting(containerEl)
-      .setName("Colour by")
-      .setDesc("Folder gives each top-level folder its own hue. Age runs from warm (recently changed) to cool (old).")
+      .setName(TEXT.color[0])
+      .setDesc(TEXT.color[1])
       .addDropdown((d) =>
         d
           .addOption("folder", "Folder")
           .addOption("age", "Age")
           .setValue(s.color)
-          .onChange(async (v) => {
-            s.color = v === "age" ? "age" : "folder";
-            await this.plugin.saveSettings();
-          })
+          .onChange((v) => this.setControlValue("color", v))
       );
 
-    new Setting(containerEl)
-      .setName("Inner ring size")
-      .setDesc("Maximum number of directly linked notes shown. The most connected ones are kept.")
-      .addSlider((sl) =>
+    const slider = (key: "maxInner" | "maxOuter", min: number, max: number, step: number) => {
+      const row = new Setting(containerEl).setName(`${TEXT[key][0]}: ${s[key]}`).setDesc(TEXT[key][1]);
+      row.addSlider((sl) =>
         sl
-          .setLimits(8, 60, 2)
-          .setValue(s.maxInner)
-          .setDynamicTooltip()
+          .setLimits(min, max, step)
+          .setValue(s[key])
           .onChange(async (v) => {
-            s.maxInner = v;
-            await this.plugin.saveSettings();
+            row.setName(`${TEXT[key][0]}: ${v}`);
+            await this.setControlValue(key, v);
           })
       );
+    };
+    slider("maxInner", 8, 60, 2);
+    slider("maxOuter", 0, 120, 4);
+
+    for (const key of ["tilt", "spin"] as const) {
+      new Setting(containerEl)
+        .setName(TEXT[key][0])
+        .setDesc(TEXT[key][1])
+        .addToggle((t) => t.setValue(s[key]).onChange((v) => this.setControlValue(key, v)));
+    }
 
     new Setting(containerEl)
-      .setName("Outer ring size")
-      .setDesc("Maximum number of notes two links away.")
-      .addSlider((sl) =>
-        sl
-          .setLimits(0, 120, 4)
-          .setValue(s.maxOuter)
-          .setDynamicTooltip()
-          .onChange(async (v) => {
-            s.maxOuter = v;
-            await this.plugin.saveSettings();
-          })
-      );
-
-    new Setting(containerEl)
-      .setName("Tilt with the pointer")
-      .setDesc("The eye turns slightly towards the pointer and sways gently when idle.")
-      .addToggle((t) =>
-        t.setValue(s.tilt).onChange(async (v) => {
-          s.tilt = v;
-          await this.plugin.saveSettings();
-        })
-      );
-
-    new Setting(containerEl)
-      .setName("Slow rotation")
-      .setDesc("The rings turn slowly. Pauses while you hover a star. Both motion options are ignored if your system asks for reduced motion.")
-      .addToggle((t) =>
-        t.setValue(s.spin).onChange(async (v) => {
-          s.spin = v;
-          await this.plugin.saveSettings();
-        })
-      );
-
-    new Setting(containerEl)
-      .setName("Excluded folders")
-      .setDesc("Notes in these folders never appear in the rings, for example templates or an archive. One folder per line.")
+      .setName(TEXT.exclude[0])
+      .setDesc(TEXT.exclude[1])
       .addTextArea((t) =>
         t
           .setPlaceholder("Templates\nArchive")
           .setValue(s.exclude)
-          .onChange(async (v) => {
-            s.exclude = v;
-            await this.plugin.saveSettings();
-          })
+          .onChange((v) => this.setControlValue("exclude", v))
       );
   }
 }

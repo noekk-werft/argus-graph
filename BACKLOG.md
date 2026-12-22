@@ -43,7 +43,7 @@ Ideas and open work for Argus Graph. IDs stay fixed once given, even when an ite
 | ARG-030 | **Incremental backlink index.** The index is rebuilt in full on every metadata change. Update only the changed note. Matters from about 5,000 notes. | M |
 | ARG-031 | ~~**Pop-out windows.**~~ Done in 0.2.4. Draw with the view's own window, so the animation also runs when the view is moved into a separate window. | S |
 | ARG-032 | **Touch on mobile.** Tilt follows a finger drag, tap opens, long press shows the title. | M |
-| ARG-033 | **Settings search.** Adopt the declarative settings API (`getSettingDefinitions`) once `minAppVersion` can move to 1.13. Clears the last directory warning. | S |
+| ARG-033 | ~~**Settings search.**~~ Done in 0.2.5, with the classic settings page kept as a fallback for older versions. | S |
 | ARG-034 | **Measure performance.** Frame time and index build time in the 4,839-note demo vault, as a baseline for ARG-030. | S |
 | ARG-035 | **Moving between monitors.** Redraw sharply when the window moves to a screen with a different pixel density. | S |
 

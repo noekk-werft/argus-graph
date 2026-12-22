@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.5
+
+- **Settings search:** on Obsidian 1.13 and later the settings are declared with the new settings API, so they show up in Obsidian's settings search. Older versions keep the classic settings page (ARG-033).
+- On older versions the slider value now appears next to the setting name instead of in a tooltip.
+- The directory's review reports no warnings any more.
+
 ## 0.2.4
 
 - **Touch:** tapping a star on a phone or tablet now selects it and shows its name, a second tap opens it. Before, a tap did nothing (ARG-005, ARG-006).
