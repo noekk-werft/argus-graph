@@ -12,6 +12,7 @@ P.createEl = function (tag, o) { return this.appendChild(make(tag, o)); };
 P.createDiv = function (o) { return this.createEl("div", o); };
 P.empty = function () { this.replaceChildren(); };
 P.addClass = function (...c) { this.classList.add(...c); };
+P.removeClass = function (...c) { this.classList.remove(...c); };
 P.toggleClass = function (c, on) { this.classList.toggle(c, on); };
 P.setText = function (t) { this.textContent = t; };
 P.setAttr = function (k, v) { this.setAttribute(k, v); };
@@ -65,7 +66,7 @@ export class Notice { constructor(t) { log.push(["notice", t]); } }
 export const Keymap = { isModEvent: (e) => (e.ctrlKey || e.metaKey ? "tab" : false) };
 export const setIcon = (el, name) => {
   el.setAttribute("data-icon", name);
-  el.textContent = { "arrow-left": "←", "arrow-right": "→", pin: "⚲", camera: "◉" }[name] ?? "•";
+  el.textContent = { "arrow-left": "←", "arrow-right": "→", pin: "⚲", camera: "◉", orbit: "◎" }[name] ?? "•";
 };
 export const getAllTags = (c) => c.tags ?? null;
 export const getLanguage = () => new URLSearchParams(location.search).get("lang") ?? "en";

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0
+
+- **3D view:** the new orbit button turns the rings into inclined orbits with real depth. Near stars are larger and brighter, the front half passes in front of the pupil and the back half disappears behind it. Drag the empty space to turn the eye, or use Shift with the arrow keys. Off by default, also available as a command and a setting (ARG-040).
+- **Faster:** deleting many notes at once updates the eye once instead of once per note (100 notes in a 4,839-note vault: 8 ms instead of about 870 ms), and drawing takes less time per frame (ARG-034).
+
 ## 0.5.0
 
 - **Keyboard:** click the eye or tab to it, then use the arrow keys: left and right walk around a ring, up goes outwards and down back in. Enter opens the star, Backspace goes back, Escape clears the selection. Screen readers announce the caption (ARG-012).
