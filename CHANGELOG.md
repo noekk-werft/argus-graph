@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0
+
+- **Keyboard:** click the eye or tab to it, then use the arrow keys: left and right walk around a ring, up goes outwards and down back in. Enter opens the star, Backspace goes back, Escape clears the selection. Screen readers announce the caption (ARG-012).
+- **Attachments and canvases:** linked images, PDFs, canvases and other files now appear as small diamonds, so you can tell them from notes. A setting hides them (ARG-023).
+- **Third ring:** an optional, faint ring for notes three links away. Off by default, set its size in the settings (ARG-024).
+- **Fixed:** renaming the note in focus no longer leaves its old name in the trail, and a selected star stays selected when links change elsewhere.
+- Back and forward buttons look greyed out when there is nowhere to go, and a single link reads "1 connection".
+- **Quality:** the plugin now also runs in a real browser on every pull request, against a small stand-in for Obsidian (`npm run test:browser`).
+
 ## 0.4.1
 
 - Requires Obsidian 1.8.7 or later, so the interface language can be read the documented way. The community directory's review rejected 0.4.0 for using that API behind a version check.

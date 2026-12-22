@@ -1,7 +1,7 @@
 // Run with: npm test  (Node 22.6+, uses --experimental-strip-types to load the TypeScript source)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_OPTIONS, buildForward, buildReverse, degree, folderFilter, folderOf, layout, updateLinks } from "../src/layout.ts";
+import { DEFAULT_OPTIONS, buildForward, buildReverse, degree, folderFilter, folderOf, isAttachment, layout, step, updateLinks } from "../src/layout.ts";
 
 const links = {
   "a.md": { "b.md": 1, "c.md": 1 },
@@ -103,4 +103,39 @@ test("missing notes join the inner ring as ghosts after the real ones", () => {
 test("ghosts never push real neighbours out of a full ring", () => {
   const nodes = layout("a.md", links, rev, { ...DEFAULT_OPTIONS, maxInner: 4, ghosts: ["zeta"] });
   assert.ok(!nodes.some((n) => n.ghost));
+});
+
+const chain = { "a.md": { "b.md": 1, "z.md": 1 }, "b.md": { "c.md": 1, "d.md": 1 }, "c.md": { "e.md": 1 }, "e.md": { "f.md": 1 } };
+const chainRev = buildReverse(chain);
+const three = (more = {}) => layout("a.md", chain, chainRev, { ...DEFAULT_OPTIONS, maxThird: 40, ...more });
+
+test("the third ring is off by default and holds notes three links away when on", () => {
+  assert.ok(!layout("a.md", chain, chainRev).some((n) => n.depth === 3));
+  const third = three().filter((n) => n.depth === 3);
+  assert.deepEqual(third.map((n) => [n.path, n.parent]), [["e.md", "c.md"]]);
+  assert.equal(third[0].radius, DEFAULT_OPTIONS.rThird);
+});
+
+test("no note appears twice, whatever the rings", () => {
+  const paths = three().map((n) => n.path);
+  assert.equal(new Set(paths).size, paths.length);
+});
+
+test("arrow steps walk around a ring and along a branch", () => {
+  const nodes = three();
+  assert.equal(step(nodes, null, "next"), "b.md");
+  assert.equal(step(nodes, "b.md", "next"), "z.md");
+  assert.equal(step(nodes, "z.md", "next"), "b.md");
+  assert.equal(step(nodes, "b.md", "previous"), "z.md");
+  assert.equal(step(nodes, "b.md", "outward"), "c.md");
+  assert.equal(step(nodes, "c.md", "outward"), "e.md");
+  assert.equal(step(nodes, "e.md", "outward"), "e.md");
+  assert.equal(step(nodes, "e.md", "inward"), "c.md");
+  assert.equal(step(nodes, "b.md", "inward"), "b.md");
+  assert.equal(step([], null, "next"), null);
+});
+
+test("isAttachment is everything but Markdown", () => {
+  assert.ok(isAttachment("img/a.png") && isAttachment("board.canvas"));
+  assert.ok(!isAttachment("a.md") && !isAttachment("B.MD"));
 });

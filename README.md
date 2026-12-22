@@ -26,11 +26,14 @@ Obsidian's global graph shows everything at once, which quickly turns into a hai
 - **Pupil**: the note in focus. It widens gently with the number of connections.
 - **Inner ring**: direct neighbours, meaning notes this note links to and notes that link here.
 - **Outer ring**: neighbours of neighbours, each within the angular sector of its inner node. Set its size to 0 for a single ring.
+- **Third ring**: optional and off by default, a faint ring for notes three links away.
+- **Attachments**: linked images, PDFs, canvases and other files show as small diamonds.
 - **Missing notes**: links to notes that do not exist yet show as faint, hollow stars. Click one to create the note.
 - **Colour**: by top-level folder, by the first tag of a note, or by age from warm (recently edited) to cool (untouched for a long time). Star size follows the number of connections.
 - **Hover** shows the title and connection count, **Ctrl/Cmd-hover** shows Obsidian's page preview. **Click** a star to open the note in the main area and make it the new centre. **Ctrl/Cmd-click** opens it in a new tab. On a phone or tablet, the first tap shows the name and the second tap opens the note.
 - **Pin**: the pin button next to the caption keeps the eye on one note while you read elsewhere. The trail and the pin survive a restart.
 - **Back and forward**: the arrows next to the caption walk your path like a browser history.
+- **Keyboard**: with the eye focused, left and right walk around a ring, up and down move outwards and inwards, Enter opens, Backspace goes back, Escape clears the selection.
 - **Right-click** a star for more ways to open it, to copy a link, or for Obsidian's own file actions. **Drag** a star into a note to insert a link.
 - **Snapshot**: the camera button saves the current eye as a PNG in your attachment folder.
 - **Trail**: recently visited notes appear as chips below the eye. One click takes you back.
@@ -42,7 +45,7 @@ Obsidian's global graph shows everything at once, which quickly turns into a hai
 
 Run the command "Argus Graph: Open view" or click the eye icon in the left ribbon. The view opens in the right sidebar.
 
-In Settings, Community plugins, Argus Graph you can choose colour by folder, tag or age, set the size of the inner and outer ring, turn tilt and rotation on or off, and exclude folders such as templates or an archive, show or hide missing notes, and show the names of the inner ring all the time. Commands exist for pin, back, forward and snapshot. The interface follows Obsidian's language setting (English or German). Requires Obsidian 1.8.7 or later.
+In Settings, Community plugins, Argus Graph you can choose colour by folder, tag or age, set the size of each ring, turn tilt and rotation on or off, exclude folders such as templates or an archive, show or hide missing notes and attachments, and show the names of the inner ring all the time. Commands exist for pin, back, forward and snapshot. The interface follows Obsidian's language setting (English or German). Requires Obsidian 1.8.7 or later.
 
 ## Installation
 
@@ -57,7 +60,7 @@ npm install
 npm run build
 ```
 
-`npm run dev` runs esbuild in watch mode, `npm run lint` checks the code against Obsidian's plugin rules, and `npm test` runs the layout tests (Node 22.6 or later).
+`npm run dev` runs esbuild in watch mode, `npm run lint` checks the code against Obsidian's plugin rules, `npm test` runs the layout tests (Node 22.6 or later), and `npm run test:browser` runs the plugin in Chrome against a small stand-in for Obsidian.
 
 If something goes wrong when the view opens, it shows the error text instead of staying blank. The same message appears in the developer console (Ctrl+Shift+I) with the prefix `[Argus Graph]`.
 
@@ -71,7 +74,7 @@ When there are more neighbours than room, the inner ring keeps the most connecte
 
 ## Status
 
-Version 0.4.1. Tested with generated data in a headless browser and in a real vault (following the active note, the trail, switching between notes). Planned work is in the [backlog](BACKLOG.md). See the [changelog](CHANGELOG.md) for what changed.
+Version 0.5.0. Every change runs through browser tests with generated data; earlier versions were also checked in real vaults (following the active note, the trail, switching between notes). Planned work is in the [backlog](BACKLOG.md). See the [changelog](CHANGELOG.md) for what changed.
 
 ## License
 
