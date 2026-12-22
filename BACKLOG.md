@@ -20,16 +20,16 @@ Ideas and open work for Argus Graph. IDs stay fixed once given, even when an ite
 | ARG-010 | ~~**Pin a note.**~~ Done in 0.2.4. Keep the eye on one note while you browse elsewhere. A pin button next to the caption, plus a command. | S |
 | ARG-011 | ~~**Hover preview.**~~ Done in 0.2.4. Ctrl/Cmd-hover over a star shows Obsidian's page preview, like links in the editor. | S |
 | ARG-012 | **Keyboard navigation.** Arrow keys move between stars, Enter opens, Backspace goes back along the trail. Also helps screen-reader users. | M |
-| ARG-013 | **Back and forward.** Two small buttons or commands that walk the trail, independent of Obsidian's own history. | S |
-| ARG-014 | **Remember focus and trail.** Keep the pinned note and the trail across restarts. | S |
-| ARG-015 | **Context menu.** Right-click on a star: open to the right, open in a new window, reveal in file explorer, copy link. | S |
-| ARG-016 | **Drag a star into a note.** Dropping a star into the editor inserts a link to it. | S |
+| ARG-013 | ~~**Back and forward.**~~ Done in 0.3.0. Two small buttons or commands that walk the trail, independent of Obsidian's own history. | S |
+| ARG-014 | ~~**Remember focus and trail.**~~ Done in 0.3.0. Keep the pinned note and the trail across restarts. | S |
+| ARG-015 | ~~**Context menu.**~~ Done in 0.3.0. Right-click on a star: open to the right, open in a new window, reveal in file explorer, copy link. | S |
+| ARG-016 | ~~**Drag a star into a note.**~~ Done in 0.3.0. Dropping a star into the editor inserts a link to it. | S |
 
 ## What the eye shows
 
 | ID | Item | Size |
 |---|---|---|
-| ARG-020 | **Colour by tag.** A third colour source next to folder and age, using the first tag of a note. | S |
+| ARG-020 | ~~**Colour by tag.**~~ Done in 0.3.0. A third colour source next to folder and age, using the first tag of a note. | S |
 | ARG-021 | ~~**Exclude folders and tags.**~~ Done in 0.2.4. Hide templates, daily notes or an archive from the rings. | S |
 | ARG-022 | **Unresolved links.** Links to notes that do not exist yet as faint, hollow stars. Click creates the note. | M |
 | ARG-023 | **Attachments and canvases.** Optionally show linked images, PDFs and canvases as their own kind of star. | M |
@@ -45,13 +45,13 @@ Ideas and open work for Argus Graph. IDs stay fixed once given, even when an ite
 | ARG-032 | **Touch on mobile.** Tilt follows a finger drag, tap opens, long press shows the title. | M |
 | ARG-033 | ~~**Settings search.**~~ Done in 0.2.5, with the classic settings page kept as a fallback for older versions. | S |
 | ARG-034 | **Measure performance.** Frame time and index build time in the 4,839-note demo vault, as a baseline for ARG-030. | S |
-| ARG-035 | **Moving between monitors.** Redraw sharply when the window moves to a screen with a different pixel density. | S |
+| ARG-035 | ~~**Moving between monitors.**~~ Done in 0.3.0. Redraw sharply when the window moves to a screen with a different pixel density. | S |
 
 ## Later
 
 | ID | Item | Size |
 |---|---|---|
 | ARG-040 | **True 3D.** Rings as tilted orbits in real depth, still without a 3D library. | L |
-| ARG-041 | **Snapshot.** Save the current eye as a PNG, for notes or sharing. | S |
-| ARG-042 | **German interface.** Follow Obsidian's language setting for all labels and settings. | S |
+| ARG-041 | ~~**Snapshot.**~~ Done in 0.3.0. Save the current eye as a PNG, for notes or sharing. | S |
+| ARG-042 | ~~**German interface.**~~ Done in 0.3.0. Follow Obsidian's language setting for all labels and settings. | S |
 | ARG-043 | **Time travel.** A slider that shows the neighbourhood as it looked by modification date. | L |
