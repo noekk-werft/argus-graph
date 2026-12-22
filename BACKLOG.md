@@ -31,18 +31,18 @@ Ideas and open work for Argus Graph. IDs stay fixed once given, even when an ite
 |---|---|---|
 | ARG-020 | ~~**Colour by tag.**~~ Done in 0.3.0. A third colour source next to folder and age, using the first tag of a note. | S |
 | ARG-021 | ~~**Exclude folders and tags.**~~ Done in 0.2.4. Hide templates, daily notes or an archive from the rings. | S |
-| ARG-022 | **Unresolved links.** Links to notes that do not exist yet as faint, hollow stars. Click creates the note. | M |
+| ARG-022 | ~~**Unresolved links.**~~ Done in 0.4.0. Links to notes that do not exist yet as faint, hollow stars. Click creates the note. | M |
 | ARG-023 | **Attachments and canvases.** Optionally show linked images, PDFs and canvases as their own kind of star. | M |
-| ARG-024 | **Depth setting.** Choose between one ring and two, and later a third, faint ring. | M |
-| ARG-025 | **Permanent labels.** Optionally show the names of inner-ring stars all the time, not only on hover. | M |
+| ARG-024 | **Third ring.** A faint third ring further out. A single ring already works by setting the outer ring size to 0. | M |
+| ARG-025 | ~~**Permanent labels.**~~ Done in 0.4.0. Optionally show the names of inner-ring stars all the time, not only on hover. | M |
 
 ## Performance and platform
 
 | ID | Item | Size |
 |---|---|---|
-| ARG-030 | **Incremental backlink index.** The index is rebuilt in full on every metadata change. Update only the changed note. Matters from about 5,000 notes. | M |
+| ARG-030 | ~~**Incremental backlink index.**~~ Done in 0.4.0. The index is rebuilt in full on every metadata change. Update only the changed note. Matters from about 5,000 notes. | M |
 | ARG-031 | ~~**Pop-out windows.**~~ Done in 0.2.4. Draw with the view's own window, so the animation also runs when the view is moved into a separate window. | S |
-| ARG-032 | **Touch on mobile.** Tilt follows a finger drag, tap opens, long press shows the title. | M |
+| ARG-032 | ~~**Touch on mobile.**~~ Done in 0.4.0. Tilt follows a finger drag, tap opens, long press shows the title. | M |
 | ARG-033 | ~~**Settings search.**~~ Done in 0.2.5, with the classic settings page kept as a fallback for older versions. | S |
 | ARG-034 | **Measure performance.** Frame time and index build time in the 4,839-note demo vault, as a baseline for ARG-030. | S |
 | ARG-035 | ~~**Moving between monitors.**~~ Done in 0.3.0. Redraw sharply when the window moves to a screen with a different pixel density. | S |
