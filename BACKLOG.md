@@ -54,4 +54,4 @@ Ideas and open work for Argus Graph. IDs stay fixed once given, even when an ite
 | ARG-040 | ~~**True 3D.**~~ Done in 0.6.0. Rings as tilted orbits in real depth, still without a 3D library. | L |
 | ARG-041 | ~~**Snapshot.**~~ Done in 0.3.0. Save the current eye as a PNG, for notes or sharing. | S |
 | ARG-042 | ~~**German interface.**~~ Done in 0.3.0. Follow Obsidian's language setting for all labels and settings. | S |
-| ARG-043 | **Time travel.** A slider that shows the neighbourhood as it looked by modification date. | L |
+| ARG-043 | ~~**Time travel.**~~ Done in 0.7.0. A slider that shows the neighbourhood as it was on an earlier day, by creation or modification date, whichever is earlier. | L |

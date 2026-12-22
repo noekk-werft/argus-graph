@@ -103,7 +103,7 @@ function incoming(rev: Reverse, path: string): string[] {
   return Array.from(rev.get(path) ?? []);
 }
 
-function neighbours(resolved: ResolvedLinks, rev: Reverse, path: string): Set<string> {
+export function neighbours(resolved: ResolvedLinks, rev: Reverse, path: string): Set<string> {
   const s = new Set<string>([...outgoing(resolved, path), ...incoming(rev, path)]);
   s.delete(path);
   return s;
@@ -217,6 +217,26 @@ export function step(nodes: IrisNode[], current: string | null, dir: Direction):
   const ring = nodes.filter((n) => n.depth === cur.depth).sort((a, b) => a.angle - b.angle);
   const i = ring.indexOf(cur) + (dir === "next" ? 1 : -1);
   return ring[(i + ring.length) % ring.length].path;
+}
+
+/**
+ * When each star joins the eye, given each note's own date: never before the star it hangs on.
+ * Missing notes have no date and only belong to the present (Infinity).
+ */
+export function joinDates(nodes: IrisNode[], dateOf: (path: string) => number): Map<string, number> {
+  const dates = new Map<string, number>();
+  // parents come before their children in the layout
+  for (const n of nodes) {
+    dates.set(n.path, n.ghost ? Infinity : Math.max(dateOf(n.path), n.parent ? (dates.get(n.parent) ?? 0) : 0));
+  }
+  return dates;
+}
+
+/** The stops of the time slider: the end of every day on which something was added, oldest first. */
+export function dayStops(dates: Iterable<number>): number[] {
+  const days = new Set<number>();
+  for (const d of dates) if (Number.isFinite(d)) days.add(new Date(d).setHours(23, 59, 59, 999));
+  return [...days].sort((a, b) => a - b);
 }
 
 /** Everything that is not a Markdown note: images, PDFs, canvases and so on. */
