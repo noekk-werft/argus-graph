@@ -18,6 +18,7 @@ import {
 import { initI18n, t as tr } from "./i18n";
 import {
   DEFAULT_OPTIONS,
+  Direction,
   Forward,
   IrisNode,
   Reverse,
@@ -26,7 +27,9 @@ import {
   degree,
   folderFilter,
   folderOf,
+  isAttachment,
   layout,
+  step,
   updateLinks,
 } from "./layout";
 
@@ -34,26 +37,42 @@ const VIEW_TYPE = "argus-graph-view";
 const W = 400; // drawing area in fixed units, scaled to the pixel size
 const C = W / 2;
 const TRAIL_MAX = 6;
+// per ring: distance behind the eye plane, star size, growth per connection, opacity
+const Z = { 1: 0, 2: 30, 3: 55 };
+const SIZE = { 1: 11, 2: 6, 3: 3.5 };
+const GROW = { 1: 0.7, 2: 0.35, 3: 0.15 };
+const GLOW = { 1: 1, 2: 0.75, 3: 0.5 };
+const connections = (n: number) => (n === 1 ? tr("connection") : tr("connections", { n }));
+const KEYS: Record<string, Direction> = {
+  ArrowRight: "next",
+  ArrowLeft: "previous",
+  ArrowUp: "outward",
+  ArrowDown: "inward",
+};
 
 interface ArgusSettings {
   maxInner: number;
   maxOuter: number;
+  maxThird: number;
   color: "folder" | "tag" | "age";
   tilt: boolean;
   spin: boolean;
   exclude: string;
   missing: boolean;
+  attachments: boolean;
   labels: boolean;
 }
 
 const DEFAULT_SETTINGS: ArgusSettings = {
   maxInner: DEFAULT_OPTIONS.maxInner,
   maxOuter: DEFAULT_OPTIONS.maxOuter,
+  maxThird: DEFAULT_OPTIONS.maxThird,
   color: "folder",
   tilt: true,
   spin: true,
   exclude: "",
   missing: true,
+  attachments: true,
   labels: false,
 };
 
@@ -139,7 +158,7 @@ export default class ArgusPlugin extends Plugin {
         },
       });
     each("toggle-pin", tr("togglePin"), (v) => v.togglePin());
-    each("go-back", tr("goBack"), (v) => v.goBack());
+    each("go-back", tr("goBack"), (v) => void v.goBack());
     each("go-forward", tr("goForward"), (v) => v.goForward());
     each("save-snapshot", tr("snapshot"), (v) => void v.saveSnapshot());
     this.registerHoverLinkSource(VIEW_TYPE, { display: "Argus Graph", defaultMod: true });
@@ -177,6 +196,8 @@ const text = () =>
     color: [tr("colourBy"), tr("colourByDesc")],
     maxInner: [tr("innerRing"), tr("innerRingDesc")],
     maxOuter: [tr("outerRing"), tr("outerRingDesc")],
+    maxThird: [tr("thirdRingSize"), tr("thirdRingSizeDesc")],
+    attachments: [tr("attachments"), tr("attachmentsDesc")],
     tilt: [tr("tilt"), tr("tiltDesc")],
     spin: [tr("spin"), tr("spinDesc")],
     exclude: [tr("exclude"), tr("excludeDesc")],
@@ -208,9 +229,15 @@ class ArgusSettingTab extends PluginSettingTab {
         desc: TEXT.maxOuter[1],
         control: { type: "slider", key: "maxOuter", min: 0, max: 120, step: 4 },
       },
+      {
+        name: TEXT.maxThird[0],
+        desc: TEXT.maxThird[1],
+        control: { type: "slider", key: "maxThird", min: 0, max: 120, step: 4 },
+      },
       { name: TEXT.tilt[0], desc: TEXT.tilt[1], control: { type: "toggle", key: "tilt" } },
       { name: TEXT.spin[0], desc: TEXT.spin[1], control: { type: "toggle", key: "spin" } },
       { name: TEXT.missing[0], desc: TEXT.missing[1], control: { type: "toggle", key: "missing" } },
+      { name: TEXT.attachments[0], desc: TEXT.attachments[1], control: { type: "toggle", key: "attachments" } },
       { name: TEXT.labels[0], desc: TEXT.labels[1], control: { type: "toggle", key: "labels" } },
       {
         name: TEXT.exclude[0],
@@ -249,7 +276,7 @@ class ArgusSettingTab extends PluginSettingTab {
           .onChange((v) => this.setControlValue("color", v))
       );
 
-    const slider = (key: "maxInner" | "maxOuter", min: number, max: number, step: number) => {
+    const slider = (key: "maxInner" | "maxOuter" | "maxThird", min: number, max: number, step: number) => {
       const row = new Setting(containerEl).setName(`${TEXT[key][0]}: ${s[key]}`).setDesc(TEXT[key][1]);
       row.addSlider((sl) =>
         sl
@@ -263,8 +290,9 @@ class ArgusSettingTab extends PluginSettingTab {
     };
     slider("maxInner", 8, 60, 2);
     slider("maxOuter", 0, 120, 4);
+    slider("maxThird", 0, 120, 4);
 
-    for (const key of ["tilt", "spin", "missing", "labels"] as const) {
+    for (const key of ["tilt", "spin", "missing", "attachments", "labels"] as const) {
       new Setting(containerEl)
         .setName(TEXT[key][0])
         .setDesc(TEXT[key][1])
@@ -348,7 +376,10 @@ class ArgusView extends ItemView {
       const root = this.contentEl;
       root.empty();
       root.addClass("argus-root");
-      this.canvas = root.createEl("canvas", { cls: "argus-canvas" });
+      this.canvas = root.createEl("canvas", {
+        cls: "argus-canvas",
+        attr: { tabindex: "0", role: "application", "aria-label": tr("canvasLabel") },
+      });
       this.ctx = this.canvas.getContext("2d") as CanvasRenderingContext2D;
       const bar = root.createDiv({ cls: "argus-bar" });
       const button = (icon: string, label: string, fn: () => void) => {
@@ -357,9 +388,9 @@ class ArgusView extends ItemView {
         b.addEventListener("click", fn);
         return b;
       };
-      this.backBtn = button("arrow-left", tr("goBack"), () => this.goBack());
+      this.backBtn = button("arrow-left", tr("goBack"), () => void this.goBack());
       this.fwdBtn = button("arrow-right", tr("goForward"), () => this.goForward());
-      this.caption = bar.createDiv({ cls: "argus-caption", text: "Argus Graph" });
+      this.caption = bar.createDiv({ cls: "argus-caption", text: "Argus Graph", attr: { "aria-live": "polite" } });
       this.pinBtn = button("pin", tr("pin"), () => this.togglePin());
       this.pinBtn.addClass("argus-pin");
       button("camera", tr("snapshot"), () => void this.saveSnapshot());
@@ -391,6 +422,7 @@ class ArgusView extends ItemView {
       });
       this.canvas.addEventListener("click", (ev) => this.onClick(ev));
       this.canvas.addEventListener("contextmenu", (ev) => this.onContextMenu(ev));
+      this.canvas.addEventListener("keydown", (ev) => this.onKey(ev));
       this.canvas.addEventListener("dragstart", (ev) => this.onDragStart(ev));
 
       this.reindex();
@@ -415,7 +447,17 @@ class ArgusView extends ItemView {
         this.rebuild();
       };
       this.registerEvent(this.app.vault.on("delete", full));
-      this.registerEvent(this.app.vault.on("rename", full));
+      this.registerEvent(
+        this.app.vault.on("rename", (f, oldPath) => {
+          // Follow the new name, so the old one does not linger in the focus or the trail.
+          const moved = (p: string) => (p === oldPath ? f.path : p);
+          if (this.center) this.center = moved(this.center);
+          this.trail = this.trail.map(moved);
+          this.forward = this.forward.map(moved);
+          full();
+          this.renderTrail();
+        })
+      );
       const sync = () => this.syncFocus();
       this.registerEvent(this.app.workspace.on("file-open", (f) => this.syncFocus(f)));
       this.registerEvent(this.app.workspace.on("active-leaf-change", sync));
@@ -530,7 +572,7 @@ class ArgusView extends ItemView {
 
   goBack() {
     const p = this.trail[this.trail.length - 1];
-    if (p) void this.openNote(p, false, "back");
+    return p ? this.openNote(p, false, "back") : undefined;
   }
 
   goForward() {
@@ -589,7 +631,9 @@ class ArgusView extends ItemView {
   }
 
   private rebuild() {
-    this.hover = null;
+    // Keep the selected star when only links or settings changed.
+    const selected = this.prevCenter ? null : this.hover?.path;
+    this.setHover(null);
     const old = new Map(this.stars.map((s) => [s.path, s]));
     if (!this.center) {
       this.leaving.push(...this.stars);
@@ -600,11 +644,13 @@ class ArgusView extends ItemView {
     const resolved = this.app.metadataCache.resolvedLinks;
     const s = this.plugin.settings;
     this.centerDeg = degree(resolved, this.reverse, this.center);
+    const hidden = folderFilter(s.exclude);
     const next: Star[] = layout(this.center, resolved, this.reverse, {
       ...DEFAULT_OPTIONS,
       maxInner: s.maxInner,
       maxOuter: s.maxOuter,
-      exclude: folderFilter(s.exclude),
+      maxThird: s.maxThird,
+      exclude: (p) => (!s.attachments && isAttachment(p)) || !!hidden?.(p),
       ghosts: s.missing ? Object.keys(this.app.metadataCache.unresolvedLinks[this.center] ?? {}) : [],
     }).map((n) => {
       const o = old.get(n.path);
@@ -627,6 +673,7 @@ class ArgusView extends ItemView {
     this.stars = next;
     this.prevCenter = null;
     this.setCaption(null);
+    if (selected) this.setHover(next.find((n) => n.path === selected) ?? null);
   }
 
   private setCaption(s: Star | null) {
@@ -636,7 +683,7 @@ class ArgusView extends ItemView {
       return;
     }
     if (!s) {
-      this.caption.setText(`${title(this.center)} \u00B7 ${tr("connections", { n: this.centerDeg })}`);
+      this.caption.setText(`${title(this.center)} \u00B7 ${connections(this.centerDeg)}`);
       return;
     }
     if (s.ghost) {
@@ -644,14 +691,16 @@ class ArgusView extends ItemView {
       return;
     }
     const rel =
-      s.depth === 2
+      s.depth === 3
+        ? tr("thirdRing")
+        : s.depth === 2
         ? tr("secondRing")
         : s.kind === "both"
         ? tr("bothWays")
         : s.kind === "out"
         ? tr("linkedFromHere")
         : tr("linksHere");
-    this.caption.setText(`${title(s.path)} \u00B7 ${tr("connections", { n: s.deg })} \u00B7 ${rel}`);
+    this.caption.setText(`${title(s.path)} \u00B7 ${connections(s.deg)} \u00B7 ${rel}${isAttachment(s.path) ? ` \u00B7 ${tr("attachment")}` : ""}`);
   }
 
   private setHover(s: Star | null) {
@@ -717,12 +766,36 @@ class ArgusView extends ItemView {
       this.setHover(s);
       return;
     }
+    void this.openStar(s, ev);
+  }
+
+  private async openStar(s: Star, ev: MouseEvent | KeyboardEvent) {
     if (s.ghost) {
       // Creates the note the way a click on an unresolved link in the editor does.
-      void this.app.workspace.openLinkText(s.path, this.center ?? "", Keymap.isModEvent(ev));
+      await this.app.workspace.openLinkText(s.path, this.center ?? "", Keymap.isModEvent(ev));
       return;
     }
-    void this.openNote(s.path, !!Keymap.isModEvent(ev));
+    await this.openNote(s.path, !!Keymap.isModEvent(ev));
+  }
+
+  /** Arrow keys select a star, Enter opens it, Backspace goes back, Escape clears the selection. */
+  private onKey(ev: KeyboardEvent) {
+    const dir = KEYS[ev.key];
+    if (dir) {
+      const path = step(this.stars, this.hover?.path ?? null, dir);
+      this.setHover(this.stars.find((s) => s.path === path) ?? null);
+    } else if (ev.key === "Enter" && this.hover) {
+      // Opening a note moves the keyboard focus to the editor: bring it back so you can keep walking.
+      void this.openStar(this.hover, ev).then(() => this.canvas.focus());
+    } else if (ev.key === "Backspace") {
+      void this.goBack()?.then(() => this.canvas.focus());
+    } else if (ev.key === "Escape" && this.hover) {
+      this.setHover(null);
+    } else {
+      return;
+    }
+    ev.preventDefault();
+    ev.stopPropagation();
   }
 
   private onContextMenu(ev: MouseEvent) {
@@ -918,7 +991,7 @@ class ArgusView extends ItemView {
     // positions for this frame
     const byPath = new Map<string, Star>();
     for (const s of this.stars) {
-      const [x, y, sc] = this.place(s.ca, s.cr, s.depth === 2 ? 30 : 0);
+      const [x, y, sc] = this.place(s.ca, s.cr, Z[s.depth]);
       s.x = x;
       s.y = y;
       s.sc = sc;
@@ -929,10 +1002,10 @@ class ArgusView extends ItemView {
     // outer ring: fine connections to the parent node
     g.lineWidth = 0.6;
     for (const s of this.stars) {
-      if (s.depth !== 2) continue;
+      if (s.depth === 1) continue;
       const par = byPath.get(s.parent as string);
       if (!par) continue;
-      const a = (this.hover === s || this.hover === par ? 0.5 : 0.14) * Math.min(s.al, par.al);
+      const a = (this.hover === s || this.hover === par ? 0.5 : s.depth === 2 ? 0.14 : 0.08) * Math.min(s.al, par.al);
       g.strokeStyle = `hsla(${s.hue},40%,70%,${a})`;
       g.beginPath();
       g.moveTo(par.x, par.y);
@@ -972,20 +1045,20 @@ class ArgusView extends ItemView {
 
     // stars, outgoing ones first, then current ones
     for (const l of this.leaving) {
-      const [x, y, sc] = this.place(l.ca, l.cr, l.depth === 2 ? 30 : 0);
-      const size = (l.depth === 1 ? 11 : 6) * sc;
-      g.globalAlpha = Math.max(0, l.al) * (l.depth === 1 ? 1 : 0.75);
+      const [x, y, sc] = this.place(l.ca, l.cr, Z[l.depth]);
+      if (l.ghost) continue;
+      const size = SIZE[l.depth] * sc;
+      g.globalAlpha = Math.max(0, l.al) * GLOW[l.depth];
       g.drawImage(sprite(l.hue), x - size, y - size, size * 2, size * 2);
     }
     for (const s of this.stars) {
       const hot = this.hover === s;
-      const base = s.depth === 1 ? 11 : 6;
       const size =
-        (base + Math.min(s.deg, 20) * (s.depth === 1 ? 0.7 : 0.35)) *
+        (SIZE[s.depth] + Math.min(s.deg, 20) * GROW[s.depth]) *
         (1 + 0.1 * Math.sin(t * 1.8 + s.phase)) *
         (hot ? 1.7 : 1) *
         s.sc;
-      g.globalAlpha = (s.depth === 1 ? 1 : 0.75) * Math.min(1, s.al);
+      g.globalAlpha = (hot ? 1 : GLOW[s.depth]) * Math.min(1, s.al);
       if (s.ghost) {
         // a note that does not exist yet: a faint hollow star
         g.strokeStyle = `rgba(235,225,205,${hot ? 0.9 : 0.45})`;
@@ -995,6 +1068,17 @@ class ArgusView extends ItemView {
         g.arc(s.x, s.y, size * 0.45, 0, Math.PI * 2);
         g.stroke();
         g.setLineDash([]);
+      } else if (isAttachment(s.path)) {
+        // attachments: a small diamond with a soft glow
+        const d = size * 0.42;
+        g.drawImage(sprite(s.hue), s.x - size * 0.7, s.y - size * 0.7, size * 1.4, size * 1.4);
+        g.fillStyle = `hsl(${s.hue},55%,72%)`;
+        g.beginPath();
+        g.moveTo(s.x, s.y - d);
+        g.lineTo(s.x + d, s.y);
+        g.lineTo(s.x, s.y + d);
+        g.lineTo(s.x - d, s.y);
+        g.fill();
       } else {
         g.drawImage(sprite(s.hue), s.x - size, s.y - size, size * 2, size * 2);
       }

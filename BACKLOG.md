@@ -19,7 +19,7 @@ Ideas and open work for Argus Graph. IDs stay fixed once given, even when an ite
 |---|---|---|
 | ARG-010 | ~~**Pin a note.**~~ Done in 0.2.4. Keep the eye on one note while you browse elsewhere. A pin button next to the caption, plus a command. | S |
 | ARG-011 | ~~**Hover preview.**~~ Done in 0.2.4. Ctrl/Cmd-hover over a star shows Obsidian's page preview, like links in the editor. | S |
-| ARG-012 | **Keyboard navigation.** Arrow keys move between stars, Enter opens, Backspace goes back along the trail. Also helps screen-reader users. | M |
+| ARG-012 | ~~**Keyboard navigation.**~~ Done in 0.5.0. Arrow keys move between stars, Enter opens, Backspace goes back along the trail. Also helps screen-reader users. | M |
 | ARG-013 | ~~**Back and forward.**~~ Done in 0.3.0. Two small buttons or commands that walk the trail, independent of Obsidian's own history. | S |
 | ARG-014 | ~~**Remember focus and trail.**~~ Done in 0.3.0. Keep the pinned note and the trail across restarts. | S |
 | ARG-015 | ~~**Context menu.**~~ Done in 0.3.0. Right-click on a star: open to the right, open in a new window, reveal in file explorer, copy link. | S |
@@ -32,8 +32,8 @@ Ideas and open work for Argus Graph. IDs stay fixed once given, even when an ite
 | ARG-020 | ~~**Colour by tag.**~~ Done in 0.3.0. A third colour source next to folder and age, using the first tag of a note. | S |
 | ARG-021 | ~~**Exclude folders and tags.**~~ Done in 0.2.4. Hide templates, daily notes or an archive from the rings. | S |
 | ARG-022 | ~~**Unresolved links.**~~ Done in 0.4.0. Links to notes that do not exist yet as faint, hollow stars. Click creates the note. | M |
-| ARG-023 | **Attachments and canvases.** Optionally show linked images, PDFs and canvases as their own kind of star. | M |
-| ARG-024 | **Third ring.** A faint third ring further out. A single ring already works by setting the outer ring size to 0. | M |
+| ARG-023 | ~~**Attachments and canvases.**~~ Done in 0.5.0. Optionally show linked images, PDFs and canvases as their own kind of star. | M |
+| ARG-024 | ~~**Third ring.**~~ Done in 0.5.0. A faint third ring further out. A single ring already works by setting the outer ring size to 0. | M |
 | ARG-025 | ~~**Permanent labels.**~~ Done in 0.4.0. Optionally show the names of inner-ring stars all the time, not only on hover. | M |
 
 ## Performance and platform
