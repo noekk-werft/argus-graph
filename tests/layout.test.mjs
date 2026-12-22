@@ -1,7 +1,7 @@
 // Run with: npm test  (Node 22.6+, uses --experimental-strip-types to load the TypeScript source)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_OPTIONS, buildForward, buildReverse, degree, folderFilter, folderOf, isAttachment, layout, step, updateLinks } from "../src/layout.ts";
+import { DEFAULT_OPTIONS, buildForward, buildReverse, degree, folderFilter, dayStops, folderOf, isAttachment, joinDates, layout, step, updateLinks } from "../src/layout.ts";
 
 const links = {
   "a.md": { "b.md": 1, "c.md": 1 },
@@ -138,4 +138,18 @@ test("arrow steps walk around a ring and along a branch", () => {
 test("isAttachment is everything but Markdown", () => {
   assert.ok(isAttachment("img/a.png") && isAttachment("board.canvas"));
   assert.ok(!isAttachment("a.md") && !isAttachment("B.MD"));
+});
+
+test("a star joins no earlier than the star it hangs on, missing notes only now", () => {
+  const nodes = [...three(), { path: "Gone", depth: 1, angle: 0, radius: 1, kind: "out", ghost: true }];
+  const own = { "b.md": 50, "c.md": 10, "e.md": 20, "d.md": 70, "z.md": 5 };
+  const dates = joinDates(nodes, (p) => own[p]);
+  assert.deepEqual(Object.fromEntries(dates), { "b.md": 50, "z.md": 5, "c.md": 50, "d.md": 70, "e.md": 50, Gone: Infinity });
+});
+
+test("day stops: one per day with something new, sorted, without the undated", () => {
+  const at = (d, h) => new Date(2025, 0, d, h).getTime();
+  const stops = dayStops([at(5, 9), at(2, 8), at(5, 22), Infinity]);
+  assert.deepEqual(stops.map((s) => new Date(s).getDate()), [2, 5]);
+  assert.ok(stops[1] >= at(5, 22));
 });

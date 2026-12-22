@@ -18,6 +18,11 @@ const links = {
 };
 let browser, page, js;
 const errors = [];
+// The few Obsidian theme variables the plugin uses.
+const THEMES = {
+  dark: "background:#1e1e1e;color:#dadada;--text-muted:#b3b3b3;--text-normal:#dadada;--interactive-accent:#8a5cf5;--background-modifier-border:#363636;--font-ui-small:13px;--font-ui-smaller:12px;--font-smaller:12px",
+  light: "background:#fff;color:#222;--text-muted:#5c5c5c;--text-normal:#222;--interactive-accent:#8a5cf5;--background-modifier-border:#e0e0e0;--font-ui-small:13px;--font-ui-smaller:12px;--font-smaller:12px",
+};
 
 before(async () => {
   const out = await esbuild.build({
@@ -29,7 +34,7 @@ before(async () => {
 });
 after(() => browser?.close());
 
-async function open(settings = {}, { lang = "en", width = 420, context = {} } = {}) {
+async function open(settings = {}, { lang = "en", width = 420, theme = "dark", context = {} } = {}) {
   await page?.context().close();
   errors.length = 0;
   page = await (await browser.newContext({ viewport: { width, height: 560 }, deviceScaleFactor: 2, ...context })).newPage();
@@ -37,7 +42,7 @@ async function open(settings = {}, { lang = "en", width = 420, context = {} } = 
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
   await page.route("http://argus.test/**", (r) =>
-    r.fulfill({ contentType: "text/html", body: `<style>body{margin:0;background:#1e1e1e;color:#ddd;font-family:sans-serif}${readFileSync(here("../../styles.css"), "utf8")}</style><div id="view"></div><textarea id="editor"></textarea>` })
+    r.fulfill({ contentType: "text/html", body: `<style>body{margin:0;font-family:sans-serif;${THEMES[theme]}}${readFileSync(here("../../styles.css"), "utf8")}</style><div id="view"></div><textarea id="editor"></textarea>` })
   );
   await page.goto(`http://argus.test/?lang=${lang}`);
   await page.addScriptTag({ content: js });
@@ -243,4 +248,74 @@ check("deleting many notes rebuilds once per frame, not once per note", async ()
   });
   await page.waitForTimeout(200);
   assert.equal(await page.evaluate(() => window.count), 1);
+});
+
+/** Gives every note a creation date in 2025, one month apart. */
+const dates = (months) =>
+  page.evaluate((m) => {
+    for (const [p, month] of Object.entries(m)) window.app.vault.getAbstractFileByPath(p).stat.ctime = new Date(2025, month - 1, 3, 12).getTime();
+    window.view.applySettings();
+  }, months);
+const HISTORY = { "Work/Plan.md": 1, "Work/Tasks.md": 2, "Work/People.md": 3, "Work/Budget.md": 4, "Ideas/Plants.md": 5, "Ideas/Garden.md": 6, "img/photo.png": 7, "Journal/Today.md": 8 };
+const slide = (i) =>
+  page.evaluate((v) => {
+    const el = document.querySelector(".argus-time input");
+    el.value = v;
+    el.dispatchEvent(new Event("input"));
+  }, i);
+const lit = () => page.evaluate(() => window.view.hits.map((h) => h.s.path).sort());
+
+check("time travel shows the eye of an earlier day and returns to now", async () => {
+  await dates(HISTORY);
+  assert.ok(!(await page.isVisible(".argus-time")));
+  await page.click("[data-icon=history]");
+  assert.equal(await page.textContent(".argus-date"), "Now");
+  await slide(2);
+  await page.waitForTimeout(900);
+  assert.equal(await page.textContent(".argus-date"), "3 Mar 2025");
+  assert.deepEqual(await lit(), ["Work/People.md", "Work/Plan.md", "Work/Tasks.md"]);
+  assert.match(await caption(), /^Hub · 1 connection$/);
+  await shot("time");
+  // keyboard steps skip what does not exist yet
+  await page.focus("canvas");
+  await page.keyboard.press("ArrowRight");
+  assert.match(await caption(), /^Plan/);
+  await page.keyboard.press("ArrowRight");
+  assert.match(await caption(), /^Plan/);
+  await page.keyboard.press("Escape");
+  await page.click("[data-icon=history]");
+  await page.waitForTimeout(900);
+  assert.equal((await lit()).length, 9);
+  assert.match(await caption(), /5 connections/);
+});
+
+check("the time lapse plays from the oldest note to now and stops", async () => {
+  await dates(HISTORY);
+  await page.click("[data-icon=history]");
+  await page.click("[data-icon=play]");
+  await page.waitForTimeout(400);
+  assert.equal(await page.textContent(".argus-date"), "3 Jan 2025");
+  await page.waitForSelector(".argus-time [data-icon=play]", { timeout: 8000 });
+  assert.equal(await page.textContent(".argus-date"), "Now");
+});
+
+check("the date stays while the eye moves to another note", async () => {
+  await dates(HISTORY);
+  await page.click("[data-icon=history]");
+  await slide(2);
+  await page.evaluate(() => window.app.open("Work/Plan.md"));
+  await page.waitForTimeout(300);
+  assert.equal(await page.textContent(".argus-date"), "3 Mar 2025");
+  assert.equal(await page.inputValue(".argus-time input"), "1");
+});
+
+check("light theme, narrow sidebar and trail stay readable", async () => {
+  await open({}, { width: 230, theme: "light" });
+  await dates(HISTORY);
+  await page.click("[data-icon=history]");
+  await page.evaluate(() => window.app.open("Work/Plan.md"));
+  await page.evaluate(() => window.app.open("Ideas/Garden.md"));
+  await page.waitForTimeout(700);
+  await shot("light-narrow");
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
 });

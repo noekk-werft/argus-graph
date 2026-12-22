@@ -32,6 +32,7 @@ Obsidian's global graph shows everything at once, which quickly turns into a hai
 - **Colour**: by top-level folder, by the first tag of a note, or by age from warm (recently edited) to cool (untouched for a long time). Star size follows the number of connections.
 - **Hover** shows the title and connection count, **Ctrl/Cmd-hover** shows Obsidian's page preview. **Click** a star to open the note in the main area and make it the new centre. **Ctrl/Cmd-click** opens it in a new tab. On a phone or tablet, the first tap shows the name and the second tap opens the note.
 - **3D view**: the orbit button turns the rings into inclined orbits with real depth. Drag the empty space to turn them, or use Shift with the arrow keys.
+- **Time travel**: the clock button opens a slider that shows the eye as it was on an earlier day, and plays how it grew. It uses note dates with today's links, because Obsidian does not record when a link was made.
 - **Pin**: the pin button next to the caption keeps the eye on one note while you read elsewhere. The trail and the pin survive a restart.
 - **Back and forward**: the arrows next to the caption walk your path like a browser history.
 - **Keyboard**: with the eye focused, left and right walk around a ring, up and down move outwards and inwards, Enter opens, Backspace goes back, Escape clears the selection.
@@ -48,7 +49,7 @@ Obsidian's global graph shows everything at once, which quickly turns into a hai
 
 Run the command "Argus Graph: Open view" or click the eye icon in the left ribbon. The view opens in the right sidebar.
 
-In Settings, Community plugins, Argus Graph you can choose colour by folder, tag or age, set the size of each ring, turn 3D, tilt and rotation on or off, exclude folders such as templates or an archive, show or hide missing notes and attachments, and show the names of the inner ring all the time. Commands exist for pin, back, forward, 3D and snapshot. The interface follows Obsidian's language setting (English or German). Requires Obsidian 1.8.7 or later.
+In Settings, Community plugins, Argus Graph you can choose colour by folder, tag or age, set the size of each ring, turn 3D, tilt and rotation on or off, exclude folders such as templates or an archive, show or hide missing notes and attachments, and show the names of the inner ring all the time. Commands exist for pin, back, forward, 3D, time travel and snapshot. The interface follows Obsidian's language setting (English or German). Requires Obsidian 1.8.7 or later.
 
 ## Installation
 
@@ -77,7 +78,7 @@ When there are more neighbours than room, the inner ring keeps the most connecte
 
 ## Status
 
-Version 0.6.0. Every change runs through browser tests with generated data; earlier versions were also checked in real vaults (following the active note, the trail, switching between notes). Planned work is in the [backlog](BACKLOG.md). See the [changelog](CHANGELOG.md) for what changed.
+Version 0.7.0. Every change runs through browser tests with generated data; earlier versions were also checked in real vaults (following the active note, the trail, switching between notes). Planned work is in the [backlog](BACKLOG.md). See the [changelog](CHANGELOG.md) for what changed.
 
 ## License
 

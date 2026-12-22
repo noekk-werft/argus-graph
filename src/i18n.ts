@@ -45,6 +45,11 @@ const en = {
   view3d: "3D view",
   view3dDesc: "The rings become orbits in real depth. Drag the empty space to turn them, or use Shift with the arrow keys.",
   toggle3d: "Switch 3D view on or off",
+  timeTravel: "Travel through time",
+  timeSlider: "Date shown in the eye",
+  play: "Play how the eye grew",
+  pause: "Pause",
+  now: "Now",
   tilt: "Tilt with the pointer",
   tiltDesc: "The eye turns slightly towards the pointer and sways gently when idle. In 3D it only sways.",
   spin: "Slow rotation",
@@ -106,6 +111,11 @@ const de: Record<Key, string> = {
   view3d: "3D-Ansicht",
   view3dDesc: "Die Ringe werden zu Umlaufbahnen mit echter Tiefe. Zum Drehen in den freien Raum greifen und ziehen, oder Umschalt mit den Pfeiltasten.",
   toggle3d: "3D-Ansicht ein- oder ausschalten",
+  timeTravel: "Zeitreise",
+  timeSlider: "Im Auge gezeigtes Datum",
+  play: "Abspielen, wie das Auge gewachsen ist",
+  pause: "Anhalten",
+  now: "Jetzt",
   tilt: "Neigung zum Mauszeiger",
   tiltDesc: "Das Auge neigt sich leicht zum Mauszeiger und schwankt im Leerlauf sanft. In 3D schwankt es nur.",
   spin: "Langsame Drehung",
@@ -121,6 +131,11 @@ const de: Record<Key, string> = {
 };
 
 let dict: Record<Key, string> = en;
+
+/** A date in the interface language, such as 3 Mar 2025. */
+export function day(time: number): string {
+  return new Date(time).toLocaleDateString(dict === de ? "de" : "en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
 
 /** Picks the interface language once at load, following Obsidian's language setting. */
 export function initI18n() {

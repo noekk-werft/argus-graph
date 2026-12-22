@@ -12,6 +12,7 @@ P.createEl = function (tag, o) { return this.appendChild(make(tag, o)); };
 P.createDiv = function (o) { return this.createEl("div", o); };
 P.empty = function () { this.replaceChildren(); };
 P.addClass = function (...c) { this.classList.add(...c); };
+P.hasClass = function (c) { return this.classList.contains(c); };
 P.removeClass = function (...c) { this.classList.remove(...c); };
 P.toggleClass = function (c, on) { this.classList.toggle(c, on); };
 P.setText = function (t) { this.textContent = t; };
@@ -27,7 +28,7 @@ class Events {
 }
 export const log = [];
 export class TFile {
-  constructor(path) { this.path = path; this.extension = path.split(".").pop(); this.stat = { mtime: Date.now() }; }
+  constructor(path) { this.path = path; this.extension = path.split(".").pop(); this.stat = { ctime: Date.now(), mtime: Date.now() }; }
 }
 class Component { register() {} registerEvent() {} }
 export class ItemView extends Component {
@@ -66,7 +67,7 @@ export class Notice { constructor(t) { log.push(["notice", t]); } }
 export const Keymap = { isModEvent: (e) => (e.ctrlKey || e.metaKey ? "tab" : false) };
 export const setIcon = (el, name) => {
   el.setAttribute("data-icon", name);
-  el.textContent = { "arrow-left": "←", "arrow-right": "→", pin: "⚲", camera: "◉", orbit: "◎" }[name] ?? "•";
+  el.textContent = { "arrow-left": "←", "arrow-right": "→", pin: "⚲", camera: "◉", orbit: "◎", history: "◷", play: "▶", pause: "‖" }[name] ?? "•";
 };
 export const getAllTags = (c) => c.tags ?? null;
 export const getLanguage = () => new URLSearchParams(location.search).get("lang") ?? "en";

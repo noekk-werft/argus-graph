@@ -15,7 +15,7 @@ import {
   WorkspaceLeaf,
   setIcon,
 } from "obsidian";
-import { initI18n, t as tr } from "./i18n";
+import { day, initI18n, t as tr } from "./i18n";
 import {
   DEFAULT_OPTIONS,
   Direction,
@@ -24,11 +24,14 @@ import {
   Reverse,
   buildForward,
   buildReverse,
+  dayStops,
   degree,
   folderFilter,
   folderOf,
   isAttachment,
+  joinDates,
   layout,
+  neighbours,
   step,
   updateLinks,
 } from "./layout";
@@ -89,6 +92,8 @@ const DEFAULT_SETTINGS: ArgusSettings = {
 
 interface Star extends IrisNode {
   hue: number;
+  /** when this star joined the eye, for time travel */
+  born: number;
   deg: number;
   phase: number;
   // current animation state (glides towards target angle/radius)
@@ -176,6 +181,7 @@ export default class ArgusPlugin extends Plugin {
     each("toggle-pin", tr("togglePin"), (v) => v.togglePin());
     each("go-back", tr("goBack"), (v) => void v.goBack());
     each("go-forward", tr("goForward"), (v) => v.goForward());
+    each("time-travel", tr("timeTravel"), (v) => v.toggleTime());
     this.addCommand({ id: "toggle-3d", name: tr("toggle3d"), callback: () => void this.toggle3d() });
     each("save-snapshot", tr("snapshot"), (v) => void v.saveSnapshot());
     this.registerHoverLinkSource(VIEW_TYPE, { display: "Argus Graph", defaultMod: true });
@@ -352,6 +358,17 @@ class ArgusView extends ItemView {
   private backBtn!: HTMLElement;
   private fwdBtn!: HTMLElement;
   private d3Btn!: HTMLElement;
+  // time travel: stars that joined after `until` are hidden
+  private timeBtn!: HTMLElement;
+  private timeRow!: HTMLElement;
+  private playBtn!: HTMLElement;
+  private slider!: HTMLInputElement;
+  private dateEl!: HTMLElement;
+  private until = Infinity;
+  private stops: number[] = [];
+  private linkDates: number[] = [];
+  private playing = false;
+  private nextStep = 0;
   private pinned = false;
   private touch = false;
   private trailEl!: HTMLElement;
@@ -427,7 +444,18 @@ class ArgusView extends ItemView {
       this.pinBtn.addClass("argus-pin");
       this.d3Btn = button("orbit", tr("toggle3d"), () => void this.plugin.toggle3d());
       this.d3Btn.addClass("argus-3d");
+      this.timeBtn = button("history", tr("timeTravel"), () => this.toggleTime());
       button("camera", tr("snapshot"), () => void this.saveSnapshot());
+      this.timeRow = root.createDiv({ cls: "argus-time is-off" });
+      this.playBtn = this.timeRow.createDiv({ cls: "clickable-icon" });
+      this.playBtn.addEventListener("click", () => this.play(!this.playing));
+      this.slider = this.timeRow.createEl("input", { attr: { type: "range", min: "0", step: "1", "aria-label": tr("timeSlider") } });
+      this.slider.addEventListener("input", () => {
+        this.play(false);
+        this.travel(Number(this.slider.value));
+      });
+      this.dateEl = this.timeRow.createDiv({ cls: "argus-date" });
+      this.play(false);
       this.trailEl = root.createDiv({ cls: "argus-trail" });
       this.reduce = !!this.win().matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
@@ -534,6 +562,56 @@ class ArgusView extends ItemView {
     this.d3Btn.toggleClass("is-active", on);
     this.canvas.toggleClass("is-3d", on);
     this.drag = null;
+  }
+
+  toggleTime() {
+    const on = this.timeRow.hasClass("is-off");
+    this.timeRow.toggleClass("is-off", !on);
+    this.timeBtn.toggleClass("is-active", on);
+    this.play(false);
+    if (!on) this.travel(this.stops.length - 1);
+  }
+
+  private play(on: boolean) {
+    this.playing = on && this.stops.length > 1;
+    setIcon(this.playBtn, this.playing ? "pause" : "play");
+    this.playBtn.setAttr("aria-label", this.playing ? tr("pause") : tr("play"));
+    if (!this.playing) return;
+    // at the end: start over from the oldest note
+    if (this.until === Infinity) this.travel(0);
+    this.nextStep = 0;
+  }
+
+  /** Shows the eye as of one stop of the slider. The last stop is the present. */
+  private travel(i: number) {
+    this.until = i >= this.stops.length - 1 ? Infinity : this.stops[i];
+    if (this.hover && this.hover.born > this.until) this.setHover(null);
+    this.showDate();
+    if (!this.hover) this.setCaption(null);
+  }
+
+  private showDate() {
+    const last = this.stops.length - 1;
+    // the stop at or before the date shown, which stays the same when the eye moves on
+    const i = this.until === Infinity ? last : this.stops.filter((s) => s <= this.until).length - 1;
+    this.slider.max = String(Math.max(0, last));
+    this.slider.value = String(Math.max(0, i));
+    this.slider.disabled = last < 1;
+    this.playBtn.toggleClass("is-disabled", last < 1);
+    const label = this.until === Infinity ? tr("now") : day(this.until);
+    this.dateEl.setText(label);
+    this.slider.setAttr("aria-valuetext", label);
+  }
+
+  /** Connections of the note in focus at the date shown. */
+  private linksThen(): number {
+    return this.until === Infinity ? this.centerDeg : this.linkDates.filter((d) => d <= this.until).length;
+  }
+
+  /** The earlier of created and changed: copying or syncing a vault can reset the creation date. */
+  private dateOf(path: string): number {
+    const f = this.app.vault.getAbstractFileByPath(path);
+    return f instanceof TFile ? Math.min(f.stat.ctime, f.stat.mtime) : 0;
   }
 
   /** Show errors instead of an empty view. */
@@ -705,18 +783,23 @@ class ArgusView extends ItemView {
     const s = this.plugin.settings;
     this.centerDeg = degree(resolved, this.reverse, this.center);
     const hidden = folderFilter(s.exclude);
-    const next: Star[] = layout(this.center, resolved, this.reverse, {
+    const nodes = layout(this.center, resolved, this.reverse, {
       ...DEFAULT_OPTIONS,
       maxInner: s.maxInner,
       maxOuter: s.maxOuter,
       maxThird: s.maxThird,
       exclude: (p) => (!s.attachments && isAttachment(p)) || !!hidden?.(p),
       ghosts: s.missing ? Object.keys(this.app.metadataCache.unresolvedLinks[this.center] ?? {}) : [],
-    }).map((n) => {
+    });
+    const dates = joinDates(nodes, (p) => this.dateOf(p));
+    this.stops = dayStops(dates.values());
+    this.linkDates = [...neighbours(resolved, this.reverse, this.center)].map((p) => this.dateOf(p));
+    const next: Star[] = nodes.map((n) => {
       const o = old.get(n.path);
       const fromOldCenter = n.path === this.prevCenter;
       return {
         ...n,
+        born: dates.get(n.path) ?? 0,
         hue: n.ghost ? 40 : this.hueFor(n.path),
         deg: n.ghost ? 0 : degree(resolved, this.reverse, n.path),
         phase: (hash(n.path) % 628) / 100,
@@ -733,6 +816,7 @@ class ArgusView extends ItemView {
     for (const o of old.values()) if (!keep.has(o.path)) this.leaving.push(o);
     this.stars = next;
     this.prevCenter = null;
+    this.showDate();
     this.setCaption(null);
     if (selected) this.setHover(next.find((n) => n.path === selected) ?? null);
   }
@@ -744,7 +828,7 @@ class ArgusView extends ItemView {
       return;
     }
     if (!s) {
-      this.caption.setText(`${title(this.center)} \u00B7 ${connections(this.centerDeg)}`);
+      this.caption.setText(`${title(this.center)} \u00B7 ${connections(this.linksThen())}`);
       return;
     }
     if (s.ghost) {
@@ -881,7 +965,7 @@ class ArgusView extends ItemView {
       const n = this.px / 20;
       this.rotate(dir === "next" ? n : dir === "previous" ? -n : 0, dir === "inward" ? n : dir === "outward" ? -n : 0);
     } else if (dir) {
-      const path = step(this.stars, this.hover?.path ?? null, dir);
+      const path = step(this.stars.filter((s) => s.born <= this.until), this.hover?.path ?? null, dir);
       this.setHover(this.stars.find((s) => s.path === path) ?? null);
     } else if (ev.key === "Enter" && this.hover) {
       // Opening a note moves the keyboard focus to the editor: bring it back so you can keep walking.
@@ -985,11 +1069,19 @@ class ArgusView extends ItemView {
     }
     try {
       if (this.indexDirty) this.rebuild();
+      if (this.playing && now >= this.nextStep) this.advance(now);
       this.draw(now);
     } catch (e) {
       this.fail(e);
     }
   };
+
+  /** Next stop of the time lapse. The whole growth takes about eight seconds, however many days it covers. */
+  private advance(now: number) {
+    if (this.nextStep > 0) this.travel(Number(this.slider.value) + 1);
+    this.nextStep = now + Math.min(600, Math.max(80, 8000 / this.stops.length));
+    if (this.until === Infinity) this.play(false);
+  }
 
   /** Rotates a point of the eye plane (dx, dy, dz) around the tilt axes and projects it: x, y, scale, depth. */
   private proj(dx: number, dy: number, dz: number): Point {
@@ -1046,7 +1138,7 @@ class ArgusView extends ItemView {
 
     // animation state: everything glides exponentially towards its target
     const ek = this.reduce ? 1 : 1 - Math.exp(-dt * 7);
-    const target = 30 + Math.min(this.centerDeg, 30) * 0.6;
+    const target = 30 + Math.min(this.linksThen(), 30) * 0.6;
     this.pr += (target - this.pr) * (this.reduce ? 1 : 1 - Math.exp(-dt * 4));
     const pr = this.pr;
 
@@ -1085,7 +1177,7 @@ class ArgusView extends ItemView {
     for (const s of this.stars) {
       s.ca += wrapPi(s.angle - s.ca) * ek;
       s.cr += (s.radius - s.cr) * ek;
-      s.al += (1 - s.al) * ek;
+      s.al += ((s.born <= this.until ? 1 : 0) - s.al) * ek;
     }
     for (let i = this.leaving.length - 1; i >= 0; i--) {
       const l = this.leaving[i];

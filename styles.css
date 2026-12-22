@@ -28,8 +28,7 @@
   max-width: 100%;
 }
 
-.argus-pin.is-active,
-.argus-3d.is-active {
+.argus-bar .is-active {
   color: var(--interactive-accent);
 }
 
@@ -80,6 +79,48 @@
   border-color: var(--interactive-accent);
 }
 
+.argus-time {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 420px;
+}
+
+.argus-time.is-off {
+  display: none;
+}
+
+.argus-time input {
+  flex: 1;
+  min-width: 0;
+}
+
+.argus-date {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+  min-width: 6.5em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Narrow sidebar: the caption gets a line of its own above the buttons. */
+.argus-root {
+  container-type: inline-size;
+}
+
+@container (max-width: 360px) {
+  .argus-bar {
+    flex-wrap: wrap;
+  }
+
+  .argus-caption {
+    order: -1;
+    flex: 1 0 100%;
+  }
+}
+
+.argus-time .is-disabled,
 .argus-bar .is-disabled {
   opacity: 0.3;
   pointer-events: none;

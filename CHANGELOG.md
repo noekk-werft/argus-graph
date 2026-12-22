@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0
+
+- **Time travel:** the clock button opens a slider that shows the eye as it was on an earlier day, and a play button that lets it grow from the oldest note to now. Stars keep their places, so you see where a topic started and what joined later. Works in 3D too, also available as a command (ARG-043).
+- Obsidian does not record when a link was made. Time travel therefore shows today's links between the notes that existed on that day, using the earlier of a note's created and modified dates.
+- **Narrow sidebars:** the caption gets its own line above the buttons, so long titles stay readable.
+
 ## 0.6.0
 
 - **3D view:** the new orbit button turns the rings into inclined orbits with real depth. Near stars are larger and brighter, the front half passes in front of the pupil and the back half disappears behind it. Drag the empty space to turn the eye, or use Shift with the arrow keys. Off by default, also available as a command and a setting (ARG-040).
