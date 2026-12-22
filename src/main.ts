@@ -3,14 +3,19 @@ import {
   FileView,
   ItemView,
   Keymap,
+  Menu,
+  Notice,
+  getAllTags,
   Plugin,
   PluginSettingTab,
   Setting,
   SettingDefinitionItem,
   TFile,
+  ViewStateResult,
   WorkspaceLeaf,
   setIcon,
 } from "obsidian";
+import { initI18n, t as tr } from "./i18n";
 import { DEFAULT_OPTIONS, IrisNode, Reverse, buildReverse, degree, folderFilter, folderOf, layout } from "./layout";
 
 const VIEW_TYPE = "argus-graph-view";
@@ -21,7 +26,7 @@ const TRAIL_MAX = 6;
 interface ArgusSettings {
   maxInner: number;
   maxOuter: number;
-  color: "folder" | "age";
+  color: "folder" | "tag" | "age";
   tilt: boolean;
   spin: boolean;
   exclude: string;
@@ -98,23 +103,29 @@ export default class ArgusPlugin extends Plugin {
   settings: ArgusSettings = { ...DEFAULT_SETTINGS };
 
   async onload() {
+    initI18n();
     await this.loadSettings();
     this.registerView(VIEW_TYPE, (leaf) => new ArgusView(leaf, this));
-    this.addRibbonIcon("eye", "Open Argus Graph", () => this.activate());
+    this.addRibbonIcon("eye", tr("openArgus"), () => this.activate());
     this.addCommand({
       id: "open-view",
-      name: "Open view",
+      name: tr("openView"),
       callback: () => this.activate(),
     });
-    this.addCommand({
-      id: "toggle-pin",
-      name: "Pin or unpin the current note",
-      callback: () => {
-        for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE)) {
-          if (leaf.view instanceof ArgusView) leaf.view.togglePin();
-        }
-      },
-    });
+    const each = (id: string, name: string, fn: (v: ArgusView) => void) =>
+      this.addCommand({
+        id,
+        name,
+        callback: () => {
+          for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE)) {
+            if (leaf.view instanceof ArgusView) fn(leaf.view);
+          }
+        },
+      });
+    each("toggle-pin", tr("togglePin"), (v) => v.togglePin());
+    each("go-back", tr("goBack"), (v) => v.goBack());
+    each("go-forward", tr("goForward"), (v) => v.goForward());
+    each("save-snapshot", tr("snapshot"), (v) => void v.saveSnapshot());
     this.registerHoverLinkSource(VIEW_TYPE, { display: "Argus Graph", defaultMod: true });
     this.addSettingTab(new ArgusSettingTab(this.app, this));
   }
@@ -145,20 +156,15 @@ export default class ArgusPlugin extends Plugin {
   }
 }
 
-const TEXT = {
-  color: ["Colour by", "Folder gives each top-level folder its own hue. Age runs from warm (recently changed) to cool (old)."],
-  maxInner: ["Inner ring size", "Maximum number of directly linked notes shown. The most connected ones are kept."],
-  maxOuter: ["Outer ring size", "Maximum number of notes two links away."],
-  tilt: ["Tilt with the pointer", "The eye turns slightly towards the pointer and sways gently when idle."],
-  spin: [
-    "Slow rotation",
-    "The rings turn slowly. Pauses while you hover a star. Both motion options are ignored if your system asks for reduced motion.",
-  ],
-  exclude: [
-    "Excluded folders",
-    "Notes in these folders never appear in the rings, for example templates or an archive. One folder per line.",
-  ],
-} as const;
+const text = () =>
+  ({
+    color: [tr("colourBy"), tr("colourByDesc")],
+    maxInner: [tr("innerRing"), tr("innerRingDesc")],
+    maxOuter: [tr("outerRing"), tr("outerRingDesc")],
+    tilt: [tr("tilt"), tr("tiltDesc")],
+    spin: [tr("spin"), tr("spinDesc")],
+    exclude: [tr("exclude"), tr("excludeDesc")],
+  }) as const;
 
 class ArgusSettingTab extends PluginSettingTab {
   constructor(app: App, private plugin: ArgusPlugin) {
@@ -167,11 +173,12 @@ class ArgusSettingTab extends PluginSettingTab {
 
   /** Obsidian 1.13 and later render these and include them in the settings search. */
   getSettingDefinitions(): SettingDefinitionItem<keyof ArgusSettings>[] {
+    const TEXT = text();
     return [
       {
         name: TEXT.color[0],
         desc: TEXT.color[1],
-        control: { type: "dropdown", key: "color", options: { folder: "Folder", age: "Age" } },
+        control: { type: "dropdown", key: "color", options: { folder: tr("folder"), tag: tr("tag"), age: tr("age") } },
       },
       {
         name: TEXT.maxInner[0],
@@ -199,7 +206,7 @@ class ArgusSettingTab extends PluginSettingTab {
 
   async setControlValue(key: string, value: unknown) {
     const s = this.plugin.settings as unknown as Record<string, unknown>;
-    s[key] = key === "color" ? (value === "age" ? "age" : "folder") : value;
+    s[key] = key === "color" ? (value === "age" || value === "tag" ? value : "folder") : value;
     await this.plugin.saveSettings();
   }
 
@@ -208,14 +215,16 @@ class ArgusSettingTab extends PluginSettingTab {
     const { containerEl } = this;
     containerEl.empty();
     const s = this.plugin.settings;
+    const TEXT = text();
 
     new Setting(containerEl)
       .setName(TEXT.color[0])
       .setDesc(TEXT.color[1])
       .addDropdown((d) =>
         d
-          .addOption("folder", "Folder")
-          .addOption("age", "Age")
+          .addOption("folder", tr("folder"))
+          .addOption("tag", tr("tag"))
+          .addOption("age", tr("age"))
           .setValue(s.color)
           .onChange((v) => this.setControlValue("color", v))
       );
@@ -258,11 +267,15 @@ class ArgusView extends ItemView {
   private center: string | null = null;
   private prevCenter: string | null = null;
   private trail: string[] = [];
+  private forward: string[] = [];
+  private lastDpr = 0;
   private reverse: Reverse = new Map();
   private canvas!: HTMLCanvasElement;
   private ctx!: CanvasRenderingContext2D;
   private caption!: HTMLElement;
   private pinBtn!: HTMLElement;
+  private backBtn!: HTMLElement;
+  private fwdBtn!: HTMLElement;
   private pinned = false;
   private touch = false;
   private trailEl!: HTMLElement;
@@ -316,10 +329,18 @@ class ArgusView extends ItemView {
       this.canvas = root.createEl("canvas", { cls: "argus-canvas" });
       this.ctx = this.canvas.getContext("2d") as CanvasRenderingContext2D;
       const bar = root.createDiv({ cls: "argus-bar" });
+      const button = (icon: string, label: string, fn: () => void) => {
+        const b = bar.createDiv({ cls: "clickable-icon", attr: { "aria-label": label } });
+        setIcon(b, icon);
+        b.addEventListener("click", fn);
+        return b;
+      };
+      this.backBtn = button("arrow-left", tr("goBack"), () => this.goBack());
+      this.fwdBtn = button("arrow-right", tr("goForward"), () => this.goForward());
       this.caption = bar.createDiv({ cls: "argus-caption", text: "Argus Graph" });
-      this.pinBtn = bar.createDiv({ cls: "clickable-icon argus-pin", attr: { "aria-label": "Pin this note" } });
-      setIcon(this.pinBtn, "pin");
-      this.pinBtn.addEventListener("click", () => this.togglePin());
+      this.pinBtn = button("pin", tr("pin"), () => this.togglePin());
+      this.pinBtn.addClass("argus-pin");
+      button("camera", tr("snapshot"), () => void this.saveSnapshot());
       this.trailEl = root.createDiv({ cls: "argus-trail" });
       this.reduce = !!this.win().matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
@@ -347,6 +368,8 @@ class ArgusView extends ItemView {
         if (ev.pointerType === "mouse") this.setHover(null);
       });
       this.canvas.addEventListener("click", (ev) => this.onClick(ev));
+      this.canvas.addEventListener("contextmenu", (ev) => this.onContextMenu(ev));
+      this.canvas.addEventListener("dragstart", (ev) => this.onDragStart(ev));
 
       this.reverse = buildReverse(this.app.metadataCache.resolvedLinks);
       // link changes: recompute the layout, but without gliding from the old centre
@@ -394,14 +417,16 @@ class ArgusView extends ItemView {
   togglePin() {
     this.pinned = !this.pinned;
     this.pinBtn.toggleClass("is-active", this.pinned);
-    this.pinBtn.setAttr("aria-label", this.pinned ? "Unpin, follow the active note again" : "Pin this note");
+    this.pinBtn.setAttr("aria-label", this.pinned ? tr("unpin") : tr("pin"));
     if (!this.pinned) this.syncFocus();
+    this.app.workspace.requestSaveLayout();
   }
 
   private resize() {
     const avail = this.contentEl.clientWidth - 16;
     this.px = Math.max(200, Math.min(avail > 0 ? avail : 400, 640));
     const dpr = this.win().devicePixelRatio || 1;
+    this.lastDpr = this.win().devicePixelRatio;
     this.canvas.style.width = this.px + "px";
     this.canvas.style.height = this.px + "px";
     this.canvas.width = Math.round(this.px * dpr);
@@ -439,21 +464,62 @@ class ArgusView extends ItemView {
     this.setCenter(f.path);
   }
 
-  private setCenter(path: string) {
+  /**
+   * Moves the focus. "back" and "forward" walk the trail like a browser history,
+   * every other move clears the forward list.
+   */
+  private setCenter(path: string, mode: "go" | "back" | "forward" = "go") {
     if (path === this.center) return;
     if (this.center) {
       this.trail = this.trail.filter((p) => p !== this.center && p !== path);
-      this.trail.push(this.center);
+      if (mode === "back") this.forward.push(this.center);
+      else this.trail.push(this.center);
       if (this.trail.length > TRAIL_MAX) this.trail.shift();
     }
+    if (mode === "go") this.forward = [];
+    if (mode === "forward") this.forward.pop();
     this.prevCenter = this.center;
     this.center = path;
     this.rebuild();
     this.renderTrail();
+    this.app.workspace.requestSaveLayout();
+  }
+
+  goBack() {
+    const p = this.trail[this.trail.length - 1];
+    if (p) void this.openNote(p, false, "back");
+  }
+
+  goForward() {
+    const p = this.forward[this.forward.length - 1];
+    if (p) void this.openNote(p, false, "forward");
+  }
+
+  /** Kept by Obsidian in the workspace layout, so focus, trail and pin survive a restart. */
+  getState(): Record<string, unknown> {
+    return { ...super.getState(), center: this.center, trail: this.trail, pinned: this.pinned };
+  }
+
+  async setState(state: unknown, result: ViewStateResult): Promise<void> {
+    const st = (state ?? {}) as { center?: unknown; trail?: unknown; pinned?: unknown };
+    const exists = (p: unknown): p is string => typeof p === "string" && this.app.vault.getAbstractFileByPath(p) instanceof TFile;
+    if (Array.isArray(st.trail)) this.trail = st.trail.filter(exists).slice(-TRAIL_MAX);
+    if (st.pinned === true && exists(st.center)) {
+      this.pinned = true;
+      this.pinBtn?.addClass("is-active");
+      this.pinBtn?.setAttr("aria-label", tr("unpin"));
+      this.center = null;
+      this.setCenter(st.center);
+    }
+    if (this.trailEl) this.renderTrail();
+    await super.setState(state, result);
   }
 
   private renderTrail() {
+    if (!this.trailEl) return;
     this.trailEl.empty();
+    this.backBtn.toggleClass("is-disabled", this.trail.length === 0);
+    this.fwdBtn.toggleClass("is-disabled", this.forward.length === 0);
     for (let i = this.trail.length - 1; i >= 0; i--) {
       const p = this.trail[i];
       const chip = this.trailEl.createEl("button", { cls: "argus-chip", text: title(p) });
@@ -463,6 +529,12 @@ class ArgusView extends ItemView {
   }
 
   private hueFor(path: string): number {
+    if (this.plugin.settings.color === "tag") {
+      const f = this.app.vault.getAbstractFileByPath(path);
+      const cache = f instanceof TFile ? this.app.metadataCache.getFileCache(f) : null;
+      const tag = cache ? getAllTags(cache)?.[0] : undefined;
+      return tag ? 25 + (hash(tag.toLowerCase()) % 190) : hueOf(path);
+    }
     if (this.plugin.settings.color === "age") {
       const f = this.app.vault.getAbstractFileByPath(path);
       if (f instanceof TFile) {
@@ -514,29 +586,31 @@ class ArgusView extends ItemView {
   }
 
   private setCaption(s: Star | null) {
+    if (!this.caption) return;
     if (!this.center) {
-      this.caption.setText("No note in focus");
+      this.caption.setText(tr("noFocus"));
       return;
     }
     if (!s) {
-      this.caption.setText(`${title(this.center)} \u00B7 ${this.centerDeg} connections`);
+      this.caption.setText(`${title(this.center)} \u00B7 ${tr("connections", { n: this.centerDeg })}`);
       return;
     }
     const rel =
       s.depth === 2
-        ? "second ring"
+        ? tr("secondRing")
         : s.kind === "both"
-        ? "links both ways"
+        ? tr("bothWays")
         : s.kind === "out"
-        ? "linked from here"
-        : "links here";
-    this.caption.setText(`${title(s.path)} \u00B7 ${s.deg} connections \u00B7 ${rel}`);
+        ? tr("linkedFromHere")
+        : tr("linksHere");
+    this.caption.setText(`${title(s.path)} \u00B7 ${tr("connections", { n: s.deg })} \u00B7 ${rel}`);
   }
 
   private setHover(s: Star | null) {
     if (s === this.hover) return;
     this.hover = s;
     this.canvas.style.cursor = s ? "pointer" : "default";
+    this.canvas.draggable = !!s && !this.touch;
     this.setCaption(s);
   }
 
@@ -598,8 +672,65 @@ class ArgusView extends ItemView {
     void this.openNote(s.path, !!Keymap.isModEvent(ev));
   }
 
+  private onContextMenu(ev: MouseEvent) {
+    const s = this.hitAt(ev.clientX, ev.clientY, this.touch ? 22 : 13);
+    if (!s) return;
+    const f = this.app.vault.getAbstractFileByPath(s.path);
+    if (!(f instanceof TFile)) return;
+    ev.preventDefault();
+    const ws = this.app.workspace;
+    const menu = new Menu();
+    menu.addItem((i) => i.setTitle(tr("focusHere")).setIcon("eye").onClick(() => void this.openNote(s.path, false)));
+    menu.addItem((i) =>
+      i.setTitle(tr("openNewTab")).setIcon("file-plus").onClick(() => void this.openNote(s.path, true))
+    );
+    menu.addItem((i) => i.setTitle(tr("openRight")).setIcon("separator-vertical").onClick(() => void ws.getLeaf("split").openFile(f)));
+    menu.addItem((i) => i.setTitle(tr("openWindow")).setIcon("picture-in-picture-2").onClick(() => void ws.getLeaf("window").openFile(f)));
+    menu.addItem((i) =>
+      i
+        .setTitle(tr("copyLink"))
+        .setIcon("link")
+        .onClick(async () => {
+          await navigator.clipboard.writeText(this.app.fileManager.generateMarkdownLink(f, this.center ?? ""));
+          new Notice(tr("linkCopied"));
+        })
+    );
+    menu.addSeparator();
+    // Lets Obsidian and other plugins add their file actions, such as reveal in file explorer.
+    ws.trigger("file-menu", menu, f, "argus-graph", this.leaf);
+    menu.showAtMouseEvent(ev);
+  }
+
+  /** Dragging a star into a note inserts a link to it. */
+  private onDragStart(ev: DragEvent) {
+    const s = this.hover;
+    const f = s ? this.app.vault.getAbstractFileByPath(s.path) : null;
+    if (!(f instanceof TFile) || !ev.dataTransfer) {
+      ev.preventDefault();
+      return;
+    }
+    ev.dataTransfer.setData("text/plain", this.app.fileManager.generateMarkdownLink(f, this.center ?? ""));
+    ev.dataTransfer.effectAllowed = "copy";
+  }
+
+  /** Saves the current picture as a PNG next to your other attachments. */
+  async saveSnapshot() {
+    try {
+      const blob = await new Promise<Blob | null>((res) => this.canvas.toBlob(res, "image/png"));
+      if (!blob) throw new Error("empty canvas");
+      const stamp = window.moment().format("YYYY-MM-DD HHmmss");
+      const name = `Argus ${this.center ? title(this.center) : "Graph"} ${stamp}.png`.replace(/[\\/:*?"<>|#^[\]]/g, " ");
+      const path = await this.app.fileManager.getAvailablePathForAttachment(name, this.center ?? "");
+      await this.app.vault.createBinary(path, await blob.arrayBuffer());
+      new Notice(tr("snapshotSaved", { path }));
+    } catch (e) {
+      console.error("[Argus Graph]", e);
+      new Notice(tr("snapshotFailed"));
+    }
+  }
+
   /** Opens the note in the main area. The view's focus follows at once, without waiting for Obsidian's events. */
-  private async openNote(path: string, newTab: boolean) {
+  private async openNote(path: string, newTab: boolean, mode: "go" | "back" | "forward" = "go") {
     const f = this.app.vault.getAbstractFileByPath(path);
     if (!(f instanceof TFile)) return;
     const ws = this.app.workspace;
@@ -613,7 +744,7 @@ class ArgusView extends ItemView {
     if (!leaf) leaf = ws.getLeaf("tab");
     this.pendingPath = path;
     this.pendingUntil = performance.now() + 1500;
-    this.setCenter(path);
+    this.setCenter(path, mode);
     await leaf.openFile(f);
     ws.setActiveLeaf(leaf, { focus: false });
   }
@@ -622,7 +753,11 @@ class ArgusView extends ItemView {
     this.raf = this.win().requestAnimationFrame(this.frame);
     if (!this.containerEl.isShown()) return;
     // Safety net: check the active note about three times a second in case an event is missed.
-    if (++this.tick % 20 === 0) this.syncFocus();
+    if (++this.tick % 20 === 0) {
+      this.syncFocus();
+      // The window may have moved to a screen with a different pixel density.
+      if (this.win().devicePixelRatio !== this.lastDpr) this.resize();
+    }
     try {
       this.draw(now);
     } catch (e) {
@@ -827,7 +962,7 @@ class ArgusView extends ItemView {
     g.fillStyle = "rgba(235,225,205,0.9)";
     if (this.center && this.stars.length === 0) {
       g.fillStyle = "rgba(235,225,205,0.55)";
-      g.fillText("No connections yet", C, C + pr * this.cX + 28);
+      g.fillText(tr("noConnections"), C, C + pr * this.cX + 28);
     }
     if (this.hover) {
       g.fillStyle = "rgba(235,225,205,0.9)";

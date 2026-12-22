@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0
+
+- **Back and forward:** arrow buttons next to the caption and two commands walk your path through the eye like a browser history (ARG-013).
+- **Remembers where you were:** the trail and a pinned note survive a restart of Obsidian (ARG-014).
+- **Context menu:** right-click a star to move the eye there, open it in a new tab, to the right or in a new window, or copy a link. Obsidian's own file actions, such as reveal in file explorer, appear too (ARG-015).
+- **Drag a star into a note** to insert a link to it (ARG-016).
+- **Colour by tag:** a third colour source next to folder and age, using the first tag of a note (ARG-020).
+- **Sharp on every screen:** the eye redraws when the window moves to a monitor with a different pixel density (ARG-035).
+- **Snapshot:** the camera button or the command "Save snapshot as image" saves the current eye as a PNG in your attachment folder (ARG-041).
+- **German interface:** labels, commands, menus and settings follow Obsidian's language setting (English and German, Obsidian 1.8.7 or later) (ARG-042).
+
 ## 0.2.5
 
 - **Settings search:** on Obsidian 1.13 and later the settings are declared with the new settings API, so they show up in Obsidian's settings search. Older versions keep the classic settings page (ARG-033).
