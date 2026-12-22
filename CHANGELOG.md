@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.1
+
+- Requires Obsidian 1.8.7 or later, so the interface language can be read the documented way. The community directory's review rejected 0.4.0 for using that API behind a version check.
+
 ## 0.4.0
 
 - **Missing notes:** links to notes that do not exist yet appear as faint, hollow stars with a dashed fibre. Clicking one creates the note, like an unresolved link in the editor. Can be turned off (ARG-022).
