@@ -55,7 +55,7 @@ In Settings, Community plugins, Argus Graph you can choose colour by folder, tag
 
 In Obsidian, open Settings, Community plugins, Browse, search for "Argus Graph", then install and enable it.
 
-To install by hand instead, copy [`main.js`, `manifest.json` and `styles.css`](../../releases/latest) from the latest release to `<vault>/.obsidian/plugins/argus-graph/` and enable the plugin in Settings, Community plugins. The release files carry GitHub build attestations, so you can check they were built from this repository with `gh attestation verify main.js --repo thor040175/argus-graph`.
+To install by hand instead, copy [`main.js`, `manifest.json` and `styles.css`](../../releases/latest) from the latest release to `<vault>/.obsidian/plugins/argus-graph/` and enable the plugin in Settings, Community plugins. The release files carry GitHub build attestations, so you can check they were built from this repository with `gh attestation verify main.js --repo noekk-werft/argus-graph`.
 
 Build it yourself:
 
