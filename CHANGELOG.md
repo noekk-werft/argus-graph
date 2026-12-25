@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1
+
+- The author link points to the renamed GitHub account noekk-werft. No change in behavior.
+
 ## 0.7.0
 
 - **Time travel:** the clock button opens a slider that shows the eye as it was on an earlier day, and a play button that lets it grow from the oldest note to now. Stars keep their places, so you see where a topic started and what joined later. Works in 3D too, also available as a command (ARG-043).

@@ -78,7 +78,7 @@ When there are more neighbours than room, the inner ring keeps the most connecte
 
 ## Status
 
-Version 0.7.0. Every change runs through browser tests with generated data; earlier versions were also checked in real vaults (following the active note, the trail, switching between notes). Planned work is in the [backlog](BACKLOG.md). See the [changelog](CHANGELOG.md) for what changed.
+Version 0.7.1. Every change runs through browser tests with generated data; earlier versions were also checked in real vaults (following the active note, the trail, switching between notes). Planned work is in the [backlog](BACKLOG.md). See the [changelog](CHANGELOG.md) for what changed.
 
 ## License
 
